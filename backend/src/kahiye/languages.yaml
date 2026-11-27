@@ -1,0 +1,69 @@
+# Kahiye language registry.
+# Adding a language = adding one entry here. No code changes.
+#
+# provider per step: "sarvam" | "bhashini"
+# codes: the code each provider expects (they differ: Sarvam "hi-IN", Bhashini "hi").
+# mayura: true if Sarvam's colloquial Mayura model covers it (English <-> Indian only).
+# tts_fallback: language whose voice to use if this language has no TTS.
+
+languages:
+  - code: hi
+    name: Hindi
+    native: हिन्दी
+    status: stable
+    stt: sarvam
+    translate: sarvam
+    tts: sarvam
+    mayura: true
+    codes: {sarvam: hi-IN, bhashini: hi}
+
+  - code: en
+    name: English
+    native: English
+    status: stable
+    stt: sarvam
+    translate: sarvam
+    tts: sarvam
+    mayura: true
+    codes: {sarvam: en-IN, bhashini: en}
+
+  - code: kn
+    name: Kannada
+    native: ಕನ್ನಡ
+    status: stable
+    stt: sarvam
+    translate: sarvam
+    tts: sarvam
+    mayura: true
+    codes: {sarvam: kn-IN, bhashini: kn}
+
+  - code: gu
+    name: Gujarati
+    native: ગુજરાતી
+    status: stable
+    stt: sarvam
+    translate: sarvam
+    tts: sarvam
+    mayura: true
+    codes: {sarvam: gu-IN, bhashini: gu}
+
+  - code: mr
+    name: Marathi
+    native: मराठी
+    status: stable
+    stt: sarvam
+    translate: sarvam
+    tts: sarvam
+    mayura: true
+    codes: {sarvam: mr-IN, bhashini: mr}
+
+  - code: bho
+    name: Bhojpuri
+    native: भोजपुरी
+    status: experimental
+    stt: bhashini
+    translate: bhashini
+    tts: bhashini
+    mayura: false
+    tts_fallback: hi
+    codes: {bhashini: bho}

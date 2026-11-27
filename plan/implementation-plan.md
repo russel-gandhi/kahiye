@@ -1,4 +1,30 @@
-# Kahiye: implementation plan (multilingual v1) — DRAFT for approval
+# Kahiye: implementation plan (multilingual v1)
+
+## ROUND 2 UPDATE (27 Nov 2026): approved, building now
+Deadline **30 Nov, 11:59 pm**. Full idea, no scope cut: real multi-device live calls via LiveKit. Rules from `round2/brief.md` that change the plan:
+
+1. **`docker compose up` must start and show the main screen with no keys and no `.env`.**
+   - Compose runs `livekit/livekit-server --dev` (built-in `devkey`/`secret`, not a real secret) + backend + agent + frontend.
+   - Every provider reports "key not set" instead of crashing; the agent still joins and shows captions as "key not set".
+   - **"Load sample consultation"** replays a pre-recorded, pre-translated Bhojpuri consultation (checklist, missed-medicines alert, summary) with zero keys. This is what a judge sees locally.
+2. **~300+ lines of our own code**, written during the hackathon. Fresh repo, our code only.
+3. **Deck PDF must cover dependencies and their cost/availability risk** (Sarvam, Bhashini, LiveKit, Anthropic) + fallbacks.
+
+### LLM decision
+**Claude Opus 5.5 (`claude-opus-5-5`) via the official `anthropic` Python SDK**, structured outputs for the intake JSON, effort `low` for per-turn updates (latency matters in a live call). Key: `ANTHROPIC_API_KEY`, backend only.
+
+### Deployment (live link, optional bonus but we want it)
+| Piece | Where | Why |
+|---|---|---|
+| Real-time rooms | **LiveKit Cloud, free Build plan** | Managed WebRTC; 100 participants, 5 concurrent agent sessions, 1,000 agent-session minutes for agents hosted there ([limits](https://docs.livekit.io/deploy/admin/quotas-and-limits/)) |
+| Agent worker | **LiveKit Cloud agent hosting** | Render's free tier excludes background workers; LiveKit hosts the agent on the same free plan |
+| Backend (FastAPI: `/token`, `/languages`, `/sample`) | Render free web service (sleeps when idle) | Free; a cold start of a few seconds is acceptable |
+| Frontend (Vite build) | Vercel or Render static site | Free, HTTPS (required for the microphone) |
+| Secrets | Each host's env-var settings | Never in git |
+
+Local (`docker compose`) and deployed use the same code; only env vars differ (`LIVEKIT_URL`, keys).
+
+**Unverified, check first when deploying:** LiveKit Cloud agent hosting supports our Python agent on the free plan; Render free web service limits.
 
 ## 0. What exists today
 Nothing to preserve: the project folder has only `research/` and `round1/` (markdown). No code, no git repo; no Kahiye repo on GitHub. This is a greenfield build. Nothing gets rewritten.

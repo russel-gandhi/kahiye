@@ -1,0 +1,42 @@
+[project]
+name = "kahiye"
+version = "0.1.0"
+description = "Kahiye: a multilingual voice AI participant for Indian teleconsultations"
+authors = [
+    { name = "Russel-Gandhi01", email = "russelgandhi@gmail.com" }
+]
+requires-python = ">=3.12"
+dependencies = [
+    "anthropic~=2.14",
+    "fastapi>=0.165",
+    "httpx>=0.29.0",
+    "livekit-agents~=1.9",
+    "livekit-plugins-sarvam~=1.9",
+    "livekit-plugins-silero~=1.9",
+    "pydantic-settings>=2.16.3",
+    "pyyaml>=6.0.4",
+    "sarvamai>=0.1.50",
+    "uvicorn[standard]>=0.54.0",
+]
+
+[build-system]
+requires = ["uv_build>=0.12.19,<0.13.0"]
+build-backend = "uv_build"
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+asyncio_mode = "auto"
+asyncio_default_fixture_loop_scope = "function"
+
+[tool.ruff]
+line-length = 110
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "UP", "B"]
+
+[dependency-groups]
+dev = [
+    "pytest>=9.2.0",
+    "pytest-asyncio>=1.5.0",
+    "ruff>=0.17.6",
+]
