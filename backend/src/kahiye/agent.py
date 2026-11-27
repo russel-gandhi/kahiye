@@ -40,6 +40,9 @@ STT_RATE = 16000
 
 def prewarm(proc: JobProcess) -> None:
     proc.userdata["vad"] = silero.VAD.load()
+    # Importing the LLM SDKs blocks for ~0.4 s; do it here, not mid-call where it stutters audio.
+    import google.genai.types  # noqa: F401
+    import groq  # noqa: F401
 
 
 class Room:
