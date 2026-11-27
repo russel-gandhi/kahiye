@@ -1,7 +1,7 @@
-"""Kahiye's reasoning, one Claude call per new turn.
+"""Kahiye's reasoning: one LLM call per batch of turns (Gemini by default, see llm.py).
 
-Claude reads the English view of the conversation plus the current checklist and returns typed
-JSON (structured outputs). This module only proposes. intake.apply_update and policy.Policy
+The LLM reads the English view of the conversation plus the current checklist and returns typed
+JSON (structured output). This module only proposes. intake.apply_update and policy.Policy
 decide what actually happens, so a bad reply can't do damage.
 """
 
@@ -11,10 +11,9 @@ import json
 import logging
 from dataclasses import dataclass, field
 
-import anthropic
-
 from .conversation import Conversation
 from .intake import FIELDS, Intake
+from .llm import LLM
 from .providers import KeyNotSet
 
 log = logging.getLogger("kahiye.brain")
@@ -99,7 +98,7 @@ class Decision:
 
 
 def parse_decision(text: str, speaker_ids: set[str]) -> Decision:
-    """Turn Claude's JSON into a Decision, dropping anything that doesn't check out."""
+    """Turn the LLM's JSON into a Decision, dropping anything that doesn't check out."""
     try:
         data = json.loads(text)
     except (TypeError, ValueError):
@@ -132,56 +131,30 @@ def build_user_message(conversation: Conversation, intake: Intake, participants:
         f"Participants:\n{people}\n\n"
         f"Current checklist:\n{checklist}\n\n"
         f"Conversation so far (newest last):\n{conversation.render_for_llm(last=60)}\n\n"
-        "Decide for the newest turn."
+        "Decide based on the turns since your last decision (the newest ones)."
     )
 
 
 class Brain:
-    def __init__(self, api_key: str, model: str):
-        self._client = anthropic.AsyncAnthropic(api_key=api_key) if api_key else None
-        self._model = model
+    """Provider-agnostic: takes any LLM from llm.py (or None when no key is set)."""
+
+    def __init__(self, llm: LLM | None):
+        self._llm = llm
+        self.calls = 0  # how many LLM requests this consultation used (free-tier quotas are small)
 
     @property
     def ready(self) -> bool:
-        return self._client is not None
+        return self._llm is not None
 
-    async def _ask(self, system: str, user: str, schema: dict | None, effort: str, max_tokens: int) -> str:
-        if self._client is None:
-            raise KeyNotSet("Anthropic")
-        extra = {"output_config": {"effort": effort}}
-        if schema:
-            extra["output_config"]["format"] = {"type": "json_schema", "schema": schema}
-        try:
-            response = await self._client.beta.messages.create(
-                model=self._model,
-                max_tokens=max_tokens,
-                # A frozen, cached system prompt: every turn re-sends it.
-                system=[{"type": "text", "text": system, "cache_control": {"type": "ephemeral"}}],
-                messages=[{"role": "user", "content": user}],
-                # If a safety classifier declines (e.g. a medical phrase misread), the API retries
-                # on a fallback model inside the same call instead of failing the turn.
-                betas=["server-side-fallback-2026-07-01"],
-                fallbacks="default",
-                **extra,
-            )
-        except anthropic.RateLimitError:
-            log.warning("Claude rate limited; skipping this turn")
-            return ""
-        except anthropic.APIStatusError as e:
-            log.warning("Claude error %s; skipping this turn", e.status_code)
-            return ""
-        except anthropic.APIConnectionError:
-            log.warning("Claude unreachable; skipping this turn")
-            return ""
-        if response.stop_reason == "refusal":
-            return ""
-        return next((b.text for b in response.content if b.type == "text"), "")
+    async def _ask(self, system: str, user: str, schema: dict, max_tokens: int) -> str:
+        if self._llm is None:
+            raise KeyNotSet("LLM")
+        self.calls += 1
+        return await self._llm.complete_json(system, user, schema, max_tokens)
 
     async def think(self, conversation: Conversation, intake: Intake, participants: dict[str, dict]) -> Decision:
-        # Low effort: this runs on every turn of a live call, so latency matters more than depth.
-        text = await self._ask(
-            SYSTEM, build_user_message(conversation, intake, participants), DECISION_SCHEMA, "low", 4000
-        )
+        """One call covering every turn since the last call (calls are batched, see consultation.py)."""
+        text = await self._ask(SYSTEM, build_user_message(conversation, intake, participants), DECISION_SCHEMA, 2000)
         return parse_decision(text, set(participants))
 
     async def summarize(self, conversation: Conversation, intake: Intake) -> dict:
@@ -213,7 +186,7 @@ class Brain:
             "(2) a short note for the family in plain English (it will be translated): only the next "
             "steps the doctor actually said. No new medical advice."
         )
-        text = await self._ask(SYSTEM, user, schema, "medium", 8000)
+        text = await self._ask(SYSTEM, user, schema, 4000)
         try:
             data = json.loads(text)
         except (TypeError, ValueError):

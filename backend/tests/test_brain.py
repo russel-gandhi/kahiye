@@ -54,8 +54,48 @@ def test_user_message_includes_people_checklist_and_turns():
     assert "[L1 00:03 Doctor Dr Rao | spoke en] Any allergies?" in msg
 
 
-async def test_brain_without_key_says_key_not_set():
-    brain = Brain("", "claude-opus-5-5")
+async def test_brain_without_llm_says_key_not_set():
+    brain = Brain(None)
     assert not brain.ready
     with pytest.raises(KeyNotSet):
         await brain.think(Conversation(), Intake(), {})
+
+
+class FakeLLM:
+    name = "fake"
+
+    def __init__(self, reply: str):
+        self.reply = reply
+        self.calls = []
+
+    async def complete_json(self, system, user, schema, max_tokens):
+        self.calls.append(schema)
+        return self.reply
+
+
+async def test_brain_counts_calls_and_passes_the_schema():
+    llm = FakeLLM(json.dumps({"intake_updates": [], "misunderstood": [], "doctor_closing": False, "answer": None}))
+    brain = Brain(llm)
+    await brain.think(Conversation(), Intake(), {})
+    assert brain.calls == 1
+    assert llm.calls[0]["required"] == ["intake_updates", "misunderstood", "doctor_closing", "answer"]
+
+
+def test_make_llm_needs_the_selected_providers_key():
+    from kahiye.llm import GeminiLLM, GroqLLM, make_llm
+
+    assert make_llm("gemini", "", "m", "groq-key", "g") is None  # gemini selected, no gemini key
+    assert isinstance(make_llm("gemini", "k", "gemini-3.5-flash-lite", "", ""), GeminiLLM)
+    assert isinstance(make_llm("groq", "", "", "k", "openai/gpt-oss-120b"), GroqLLM)
+
+
+async def test_gemini_failure_returns_empty_instead_of_raising():
+    from kahiye.llm import GeminiLLM
+
+    llm = GeminiLLM("not-a-real-key", "gemini-3.5-flash-lite")
+
+    async def boom(**kwargs):
+        raise ConnectionError("offline")
+
+    llm._client.aio.models.generate_content = boom  # type: ignore[method-assign]
+    assert await llm.complete_json("s", "u", {"type": "object"}, 100) == ""

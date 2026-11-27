@@ -22,6 +22,8 @@ from .translator import Translator
 log = logging.getLogger("kahiye.consultation")
 
 KAHIYE_ID = "kahiye"
+BATCH_TURNS = 3  # think after this many new turns...
+PAUSE_SECONDS = 4.0  # ...or once the room has been quiet this long
 
 
 @dataclass
@@ -44,11 +46,14 @@ class Consultation:
         brain: Brain,
         started_at: float | None = None,
         bhashini_ready: bool = False,
+        max_llm_calls: int = 40,
     ):
         self.registry = registry
         self.translator = translator
         self.brain = brain
         self.bhashini_ready = bhashini_ready
+        self.max_llm_calls = max_llm_calls
+        self._unthought: list[Turn] = []  # turns the brain hasn't seen yet
         self.conversation = Conversation(started_at)
         self.intake = Intake()
         self.policy = Policy()
@@ -89,6 +94,7 @@ class Consultation:
             p.lang = detected_lang  # auto-detect: trust what we actually heard
         turn = self.conversation.add(speaker_id=p.id, speaker_name=p.name, role=p.role, lang=p.lang, text=text, at=at)
         await self._translate(turn)
+        self._unthought.append(turn)
         return {"type": "turn", "turn": turn.to_public()}, turn
 
     async def _translate(self, turn: Turn) -> None:
@@ -100,12 +106,30 @@ class Consultation:
         except (KeyNotSet, ProviderError) as e:
             log.info("translation unavailable: %s", e)
 
-    async def think(self, turn: Turn, now: float | None = None) -> list[dict]:
-        """Let the brain react to the newest turn. Returns events to broadcast."""
+    # --- thinking (batched: free LLM quotas are small) -----------------------------------
+
+    def is_urgent(self, turn: Turn) -> bool:
+        """Turns that need a decision right now rather than at the next batch."""
+        text = turn.english or turn.original
+        return policy.addresses_kahiye(turn.original) or (turn.role == "doctor" and policy.sounds_like_closing(text))
+
+    def think_due(self, now: float, last_speech_end: float | None) -> bool:
+        """Every BATCH_TURNS new turns, or once the room has been quiet for PAUSE_SECONDS."""
+        if not self._unthought:
+            return False
+        if len(self._unthought) >= BATCH_TURNS:
+            return True
+        return last_speech_end is not None and now - last_speech_end >= PAUSE_SECONDS
+
+    async def think(self, now: float | None = None) -> list[dict]:
+        """One brain call covering every turn since the last one. Returns events to broadcast."""
         now = now if now is not None else time.time()
+        batch, self._unthought = self._unthought, []
+        if not batch:
+            return []
         events: list[dict] = []
         decision = Decision()
-        if self.brain.ready:
+        if self.brain.ready and self.brain.calls < self.max_llm_calls:
             try:
                 decision = await self.brain.think(
                     self.conversation, self.intake, {pid: p.to_public() for pid, p in self.participants.items()}
@@ -120,18 +144,20 @@ class Consultation:
                 Intervention("reask", m["listener_speaker_id"], m["reask_en"], now, about=m["question_turn"])
             )
         if decision.answer:
-            self.policy.propose(
-                Intervention("addressed", decision.answer["to_speaker_id"], decision.answer["answer_en"], now, turn.id)
-            )
+            to, said = decision.answer["to_speaker_id"], decision.answer["answer_en"]
+            self.policy.propose(Intervention("addressed", to, said, now, batch[-1].id))
 
-        closing = turn.role == "doctor" and (
-            decision.doctor_closing or policy.sounds_like_closing(turn.english or turn.original)
-        )
+        # Closing works even with no LLM at all: the phrase check runs locally.
+        def closes(t: Turn) -> bool:
+            phrase = policy.sounds_like_closing(t.english or t.original)
+            return t.role == "doctor" and (decision.doctor_closing or phrase)
+
+        closing_turn = next((t for t in reversed(batch) if closes(t)), None)
         missing = self.intake.not_yet_asked()
-        if closing and missing:
+        if closing_turn and missing:
             labels = " and ".join(FIELDS[k].lower() for k in missing[:2])
             message = f"Doctor, we haven't asked about the {labels} yet."
-            self.policy.propose(Intervention("missing", turn.speaker_id, message, now, about=missing[0]))
+            self.policy.propose(Intervention("missing", closing_turn.speaker_id, message, now, about=missing[0]))
         return events
 
     def intake_event(self) -> dict:
@@ -172,7 +198,7 @@ class Consultation:
         family_lang = patient.lang if patient else "hi"
         result = {"type": "summary", "intake": self.intake.to_public(), "doctor_summary": [], "family_note": None}
         if not self.brain.ready:
-            result["error"] = "Anthropic key not set"
+            result["error"] = "LLM key not set (GEMINI_API_KEY)"
             return result
         data = await self.brain.summarize(self.conversation, self.intake)
         result["doctor_summary"] = data.get("doctor_summary", [])

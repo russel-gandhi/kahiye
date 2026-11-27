@@ -10,7 +10,7 @@ client = TestClient(app)
 
 def test_health_and_status_work_without_keys():
     assert client.get("/api/health").json() == {"ok": True}
-    assert set(client.get("/api/status").json()["keys"]) == {"sarvam", "anthropic", "bhashini"}
+    assert set(client.get("/api/status").json()["keys"]) == {"sarvam", "llm", "bhashini"}
 
 
 def test_languages_lists_bhojpuri_as_experimental():

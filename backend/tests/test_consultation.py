@@ -18,8 +18,10 @@ class FakeBrain:
     def __init__(self, decision: Decision | None = None, ready: bool = True):
         self.decision = decision or Decision()
         self.ready = ready
+        self.calls = 0
 
     async def think(self, conversation, intake, participants):
+        self.calls += 1
         return self.decision
 
     async def summarize(self, conversation, intake):
@@ -57,7 +59,7 @@ async def test_unknown_speaker_or_empty_text_is_ignored():
 async def test_brain_update_fills_intake_and_emits_event():
     c = make(FakeBrain(Decision(intake_update={"duration": {"value": "3 days", "evidence": ["L1"]}})))
     _, turn = await c.hear("p", "तीन दिन से")
-    events = await c.think(turn, now=5)
+    events = await c.think(now=5)
     assert events[0]["type"] == "intake"
     assert c.intake.items["duration"].value == "3 days"
 
@@ -65,7 +67,7 @@ async def test_brain_update_fills_intake_and_emits_event():
 async def test_doctor_closing_with_missing_items_queues_a_reminder_in_doctors_language():
     c = make()
     _, turn = await c.hear("d", "Okay, take care")
-    await c.think(turn, now=10)
+    await c.think(now=10)
     item = c.next_intervention(now=12, speaking=False, last_speech_end=10)
     assert item.kind == "missing" and item.to_speaker == "d"
     lang, text, event = await c.say(item)
@@ -78,7 +80,7 @@ async def test_reask_is_spoken_in_the_listeners_language():
     decision = Decision(misunderstood=[reask])
     c = make(FakeBrain(decision))
     _, turn = await c.hear("d", "Is she on any medication?")
-    await c.think(turn, now=1)
+    await c.think(now=1)
     item = c.next_intervention(now=4, speaking=False, last_speech_end=1)
     lang, text, event = await c.say(item)
     assert lang == "hi" and text == "[hi-IN] Any medicines?"
@@ -88,7 +90,7 @@ async def test_reask_is_spoken_in_the_listeners_language():
 async def test_no_brain_key_still_runs_the_closing_heuristic():
     c = make(FakeBrain(ready=False))
     _, turn = await c.hear("d", "That's all, get well soon")
-    await c.think(turn, now=1)
+    await c.think(now=1)
     assert c.policy.pending and c.policy.pending[0].kind == "missing"
 
 
@@ -111,11 +113,48 @@ async def test_bhojpuri_listener_hears_hindi_without_bhashini_keys():
     reask = {"question_turn": "L1", "listener_speaker_id": "p", "reask_en": "Where is the pain?"}
     c = make(FakeBrain(Decision(misunderstood=[reask])))  # bhashini_ready defaults to False
     _, turn = await c.hear("d", "Where does it hurt?")
-    await c.think(turn, now=1)
+    await c.think(now=1)
     lang, text, _ = await c.say(c.next_intervention(now=4, speaking=False, last_speech_end=1))
     assert lang == "hi" and text == "[hi-IN] Where is the pain?"
 
 
+async def test_brain_is_batched_every_three_turns():
+    brain = FakeBrain()
+    c = make(brain)
+    await c.hear("d", "Hello")
+    await c.hear("p", "नमस्ते")
+    assert not c.think_due(now=100, last_speech_end=99.5)  # 2 turns, room not quiet long enough
+    await c.hear("s", "नमस्ते डॉक्टर")
+    assert c.think_due(now=100, last_speech_end=99.5)  # third turn
+    await c.think(now=100)
+    assert brain.calls == 1 and not c.think_due(now=200, last_speech_end=100)
+
+
+async def test_brain_runs_after_a_pause_with_fewer_turns():
+    c = make()
+    await c.hear("d", "Any fever?")
+    assert not c.think_due(now=10, last_speech_end=8)
+    assert c.think_due(now=13, last_speech_end=8)  # 5 s of quiet
+
+
+async def test_wake_word_and_closing_are_urgent():
+    c = make()
+    _, t1 = await c.hear("d", "Kahiye, what did she say about the fever?")
+    _, t2 = await c.hear("d", "Okay, take care")
+    _, t3 = await c.hear("p", "दरद बा")
+    assert c.is_urgent(t1) and c.is_urgent(t2) and not c.is_urgent(t3)
+
+
+async def test_llm_call_cap_protects_free_quota():
+    brain = FakeBrain()
+    c = make(brain)
+    c.max_llm_calls = 2
+    for i in range(5):
+        await c.hear("d", f"question {i}")
+        await c.think(now=i)
+    assert brain.calls == 2
+
+
 async def test_summary_without_key_reports_it():
     out = await make(FakeBrain(ready=False)).summary()
-    assert out["error"] == "Anthropic key not set"
+    assert out["error"] == "LLM key not set (GEMINI_API_KEY)"

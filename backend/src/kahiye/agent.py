@@ -54,9 +54,11 @@ class Room:
         self.consult = Consultation(
             registry(),
             Translator(registry(), SarvamText(s.sarvam_api_key), self.bhashini),
-            Brain(s.anthropic_api_key, s.anthropic_model),
+            Brain(s.make_llm()),
             bhashini_ready=s.bhashini_ready,
+            max_llm_calls=s.llm_max_calls_per_call,
         )
+        self.thinking = asyncio.Lock()  # one brain call at a time
         self.status = s.status()
         self.speaking: set[str] = set()
         self.last_speech_end: float | None = None
@@ -161,8 +163,15 @@ class Room:
         if event is None:
             return
         await self.send(event)
-        for e in await self.consult.think(turn):
-            await self.send(e)
+        if self.consult.is_urgent(turn):  # "Kahiye, ..." or the doctor wrapping up: decide now
+            await self.think()
+
+    async def think(self) -> None:
+        if self.thinking.locked():
+            return
+        async with self.thinking:
+            for e in await self.consult.think():
+                await self.send(e)
 
     # --- speaking -----------------------------------------------------------------------
 
@@ -174,6 +183,8 @@ class Room:
     async def speaker_loop(self) -> None:
         while True:
             await asyncio.sleep(0.25)
+            if self.consult.think_due(time.time(), self.last_speech_end) and not self.speaking:
+                asyncio.create_task(self.think())  # batched: every few turns or on a pause
             if self.playback and not self.playback.done():
                 continue
             item = self.consult.next_intervention(time.time(), bool(self.speaking), self.last_speech_end)
@@ -218,6 +229,7 @@ class Room:
             await self.send_state()
         elif msg.get("type") == "end_call":
             await self.send({"type": "summary_pending"})
+            await self.think()  # fold in any turns the last batch hadn't covered
             await self.send(await self.consult.summary())
 
 

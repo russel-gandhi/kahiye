@@ -8,10 +8,14 @@ Deadline **30 Nov, 11:59 pm**. Full idea, no scope cut: real multi-device live c
    - Every provider reports "key not set" instead of crashing; the agent still joins and shows captions as "key not set".
    - **"Load sample consultation"** replays a pre-recorded, pre-translated Bhojpuri consultation (checklist, missed-medicines alert, summary) with zero keys. This is what a judge sees locally.
 2. **~300+ lines of our own code**, written during the hackathon. Fresh repo, our code only.
-3. **Deck PDF must cover dependencies and their cost/availability risk** (Sarvam, Bhashini, LiveKit, Anthropic) + fallbacks.
+3. **Deck PDF must cover dependencies and their cost/availability risk** (Sarvam, Bhashini, LiveKit, Gemini, Groq fallback) + fallbacks.
 
-### LLM decision
-**Claude Opus 5.5 (`claude-opus-5-5`) via the official `anthropic` Python SDK**, structured outputs for the intake JSON, effort `low` for per-turn updates (latency matters in a live call). Key: `ANTHROPIC_API_KEY`, backend only.
+### LLM decision (changed 27 Nov: no prepaid Anthropic billing)
+**Google Gemini via a free Google AI Studio key**, official `google-genai` SDK, JSON-schema structured output (`response_json_schema`). Key: `GEMINI_API_KEY`, backend only.
+- **Treat it as free tier.** A Google AI Plus subscription does not raise API limits (plan benefits apply in the AI Studio web UI only). Third-party readings of AI Studio (Nov 2026): Flash ≈ 20 requests/day, **Flash-Lite ≈ 500/day** → default `GEMINI_MODEL=gemini-3.5-flash-lite`. Check your project's limits in AI Studio.
+- **Low-call design:** the brain runs once per batch (every 3 new turns or after a 4 s pause), immediately only for "Kahiye, …" or a doctor closing phrase, with a hard cap of `LLM_MAX_CALLS_PER_CALL=40` per consultation. The closing check also runs locally, so the missed-question reminder works even when the quota is gone.
+- **Fallback:** `LLM_PROVIDER=groq` (free key, `openai/gpt-oss-120b`, JSON-schema strict mode) switches providers with no code change. Goes in the deck's dependency-risk section.
+- The keyless sample consultation never calls any LLM (pure JSON replay).
 
 ### Deployment (live link, optional bonus but we want it)
 | Piece | Where | Why |

@@ -1,6 +1,6 @@
 # `docker compose up` -> open http://localhost:3000
 # Starts with NO secret keys: LiveKit runs in dev mode with its public placeholder keys
-# (devkey / secret), and features needing Sarvam / Anthropic / Bhashini show "key not set".
+# (devkey / secret), and features needing Sarvam / Gemini / Bhashini show "key not set".
 # To enable them, copy .env.example to .env and fill in your keys.
 
 services:

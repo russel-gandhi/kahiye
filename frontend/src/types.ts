@@ -50,7 +50,7 @@ export interface Summary {
   error?: string;
 }
 
-export type KeyStatus = Record<"sarvam" | "anthropic" | "bhashini", boolean>;
+export type KeyStatus = Record<"sarvam" | "llm" | "bhashini", boolean>;
 
 export const ROLE_LABEL: Record<Role, string> = {
   doctor: "Doctor",
