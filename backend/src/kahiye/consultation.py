@@ -1,0 +1,187 @@
+"""One live consultation: the state and decisions, with no audio or networking.
+
+agent.py feeds it transcripts and asks it what to say; everything here is testable with fakes.
+It emits plain dict events that the agent broadcasts to every browser in the room.
+"""
+
+from __future__ import annotations
+
+import logging
+import time
+from dataclasses import dataclass
+
+from . import policy, routing
+from .brain import Brain, Decision
+from .conversation import Conversation, Role, Turn
+from .intake import FIELDS, Intake, apply_update
+from .languages import Registry
+from .policy import Intervention, Policy
+from .providers import KeyNotSet, ProviderError
+from .translator import Translator
+
+log = logging.getLogger("kahiye.consultation")
+
+KAHIYE_ID = "kahiye"
+
+
+@dataclass
+class Participant:
+    id: str
+    name: str
+    role: Role
+    lang: str  # our code; may change once auto-detect hears them
+    auto: bool = False  # picked "Auto-detect" on the join screen
+
+    def to_public(self) -> dict:
+        return {"id": self.id, "name": self.name, "role": self.role, "lang": self.lang, "auto": self.auto}
+
+
+class Consultation:
+    def __init__(
+        self,
+        registry: Registry,
+        translator: Translator,
+        brain: Brain,
+        started_at: float | None = None,
+        bhashini_ready: bool = False,
+    ):
+        self.registry = registry
+        self.translator = translator
+        self.brain = brain
+        self.bhashini_ready = bhashini_ready
+        self.conversation = Conversation(started_at)
+        self.intake = Intake()
+        self.policy = Policy()
+        self.participants: dict[str, Participant] = {}
+
+    # --- participants -------------------------------------------------------------------
+
+    def join(self, pid: str, name: str, role: str, lang: str) -> dict:
+        role = role if role in ("doctor", "health_worker", "patient", "family") else "family"
+        auto = lang not in self.registry  # "auto" (or anything unknown): detect from speech
+        self.participants[pid] = Participant(
+            pid,
+            name or role.replace("_", " ").title(),
+            role,  # type: ignore[arg-type]
+            "hi" if auto else lang,  # best first guess until we hear them
+            auto,
+        )
+        return self.participants_event()
+
+    def leave(self, pid: str) -> dict:
+        self.participants.pop(pid, None)
+        return self.participants_event()
+
+    def participants_event(self) -> dict:
+        return {"type": "participants", "participants": [p.to_public() for p in self.participants.values()]}
+
+    def listener_languages(self) -> set[str]:
+        return {p.lang for p in self.participants.values()} | {"en"}  # English always: the brain reads it
+
+    # --- turns --------------------------------------------------------------------------
+
+    async def hear(self, speaker_id: str, text: str, detected_lang: str | None = None, at: float | None = None):
+        """A participant finished an utterance. Returns (turn event, the Turn) or (None, None)."""
+        p = self.participants.get(speaker_id)
+        if p is None or not text.strip():
+            return None, None
+        if detected_lang and detected_lang in self.registry and detected_lang != p.lang:
+            p.lang = detected_lang  # auto-detect: trust what we actually heard
+        turn = self.conversation.add(speaker_id=p.id, speaker_name=p.name, role=p.role, lang=p.lang, text=text, at=at)
+        await self._translate(turn)
+        return {"type": "turn", "turn": turn.to_public()}, turn
+
+    async def _translate(self, turn: Turn) -> None:
+        # Only fill missing languages: a known-good text (e.g. Kahiye's own English) is never
+        # replaced by a back-translation.
+        targets = self.listener_languages() - set(turn.translations)
+        try:
+            turn.translations.update(await self.translator.to_many(turn.original, turn.lang, targets))
+        except (KeyNotSet, ProviderError) as e:
+            log.info("translation unavailable: %s", e)
+
+    async def think(self, turn: Turn, now: float | None = None) -> list[dict]:
+        """Let the brain react to the newest turn. Returns events to broadcast."""
+        now = now if now is not None else time.time()
+        events: list[dict] = []
+        decision = Decision()
+        if self.brain.ready:
+            try:
+                decision = await self.brain.think(
+                    self.conversation, self.intake, {pid: p.to_public() for pid, p in self.participants.items()}
+                )
+            except KeyNotSet:
+                pass
+        if apply_update(self.intake, decision.intake_update, self.conversation.ids()):
+            events.append(self.intake_event())
+
+        for m in decision.misunderstood:
+            self.policy.propose(
+                Intervention("reask", m["listener_speaker_id"], m["reask_en"], now, about=m["question_turn"])
+            )
+        if decision.answer:
+            self.policy.propose(
+                Intervention("addressed", decision.answer["to_speaker_id"], decision.answer["answer_en"], now, turn.id)
+            )
+
+        closing = turn.role == "doctor" and (
+            decision.doctor_closing or policy.sounds_like_closing(turn.english or turn.original)
+        )
+        missing = self.intake.not_yet_asked()
+        if closing and missing:
+            labels = " and ".join(FIELDS[k].lower() for k in missing[:2])
+            message = f"Doctor, we haven't asked about the {labels} yet."
+            self.policy.propose(Intervention("missing", turn.speaker_id, message, now, about=missing[0]))
+        return events
+
+    def intake_event(self) -> dict:
+        return {"type": "intake", "intake": self.intake.to_public()}
+
+    # --- speaking -----------------------------------------------------------------------
+
+    def next_intervention(self, now: float, speaking: bool, last_speech_end: float | None) -> Intervention | None:
+        # Drop anything addressed to someone who has left the call.
+        self.policy.pending = [p for p in self.policy.pending if p.to_speaker in self.participants]
+        return self.policy.next(now, speaking, last_speech_end)
+
+    async def say(self, item: Intervention, at: float | None = None) -> tuple[str, str, dict]:
+        """Turn an intervention into (language, text to speak, turn event). Kahiye's own lines go
+        into the shared timeline too, so everyone sees what it said in their language."""
+        target = self.participants.get(item.to_speaker)
+        lang = target.lang if target else "en"
+        if lang in self.registry:  # e.g. Bhojpuri listener without Bhashini keys -> Hindi
+            lang = routing.tts_language(self.registry.get(lang), self.registry, self.bhashini_ready).code
+        text = item.message_en
+        if lang != "en":
+            try:
+                text = await self.translator.translate(item.message_en, "en", lang)
+            except (KeyNotSet, ProviderError):
+                lang = "en"
+        turn = self.conversation.add(
+            speaker_id=KAHIYE_ID, speaker_name="Kahiye", role="kahiye", lang=lang, text=text, at=at
+        )
+        if lang != "en":
+            turn.translations["en"] = item.message_en
+        await self._translate(turn)
+        return lang, text, {"type": "turn", "turn": turn.to_public(), "intervention": item.kind}
+
+    # --- after the call -----------------------------------------------------------------
+
+    async def summary(self) -> dict:
+        patient = next((p for p in self.participants.values() if p.role == "patient"), None)
+        family_lang = patient.lang if patient else "hi"
+        result = {"type": "summary", "intake": self.intake.to_public(), "doctor_summary": [], "family_note": None}
+        if not self.brain.ready:
+            result["error"] = "Anthropic key not set"
+            return result
+        data = await self.brain.summarize(self.conversation, self.intake)
+        result["doctor_summary"] = data.get("doctor_summary", [])
+        note_en = data.get("family_note_en", "")
+        note = note_en
+        if note_en and family_lang != "en":
+            try:
+                note = await self.translator.translate(note_en, "en", family_lang)
+            except (KeyNotSet, ProviderError):
+                family_lang = "en"
+        result["family_note"] = {"lang": family_lang, "text": note, "english": note_en}
+        return result
