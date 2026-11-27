@@ -1,4 +1,5 @@
-# One image for both the API and the agent worker (different commands in docker-compose.yml).
+# The agent worker image (also used for the API in docker-compose, with a different command).
+# LiveKit Cloud builds this file for agent hosting: glibc base, non-root user, CMD runs `start`.
 FROM python:3.12-slim
 
 COPY --from=ghcr.io/astral-sh/uv:0.12 /uv /usr/local/bin/uv
@@ -10,6 +11,8 @@ RUN uv sync --frozen --no-dev --no-install-project
 COPY src ./src
 RUN uv sync --frozen --no-dev
 
+RUN useradd --create-home kahiye && chown -R kahiye /app
+USER kahiye
 ENV PATH="/app/.venv/bin:$PATH"
 EXPOSE 8000
-CMD ["uvicorn", "kahiye.api:app", "--host", "0.0.0.0", "--port", "8000"]
+CMD ["python", "-m", "kahiye.agent", "start"]

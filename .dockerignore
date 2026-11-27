@@ -1,0 +1,15 @@
+.git
+.env
+.env.*
+.claude
+**/node_modules
+**/.venv
+**/dist
+**/__pycache__
+**/.pytest_cache
+**/.ruff_cache
+research
+round1
+round2
+plan
+bhashini

@@ -7,6 +7,7 @@ Run locally: `uv run uvicorn kahiye.api:app --reload --port 8000`
 from __future__ import annotations
 
 import json
+import os
 import re
 import secrets
 from functools import lru_cache
@@ -14,7 +15,8 @@ from pathlib import Path
 
 from fastapi import FastAPI, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
-from fastapi.responses import Response
+from fastapi.responses import FileResponse, Response
+from fastapi.staticfiles import StaticFiles
 from livekit import api as lk
 from pydantic import BaseModel, Field
 
@@ -119,3 +121,19 @@ async def speak(req: SpeakRequest) -> Response:
     except ProviderError as e:
         raise HTTPException(502, str(e)) from e
     return Response(audio, media_type="audio/wav")
+
+
+# --- the website, for single-service deploys (Render) ---------------------------------------
+# When STATIC_DIR points at the built frontend, this same server serves it, so the browser talks
+# to one origin (no CORS, no API URL baked into the bundle). Local docker-compose uses nginx instead.
+_static = os.environ.get("STATIC_DIR")
+if _static and Path(_static).is_dir():
+    _index = Path(_static) / "index.html"
+    app.mount("/assets", StaticFiles(directory=Path(_static) / "assets"), name="assets")
+
+    @app.get("/{path:path}", include_in_schema=False)
+    def spa(path: str) -> FileResponse:
+        file = (Path(_static) / path).resolve()
+        if path and file.is_file() and Path(_static).resolve() in file.parents:
+            return FileResponse(file)
+        return FileResponse(_index)  # client-side routes (e.g. ?room=ABC123) all load the app

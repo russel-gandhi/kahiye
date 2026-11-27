@@ -14,12 +14,15 @@ services:
 
   api:
     build: ./backend
+    command: ["uvicorn", "kahiye.api:app", "--host", "0.0.0.0", "--port", "8000"]
     env_file:
       - path: .env
         required: false
-    environment:
+    environment:  # always the local dev server, even if .env holds LiveKit Cloud keys
       LIVEKIT_URL: ws://livekit:7880
       LIVEKIT_PUBLIC_URL: ws://localhost:7880
+      LIVEKIT_API_KEY: devkey
+      LIVEKIT_API_SECRET: secret
     ports:
       - "8000:8000"
     depends_on: [livekit]
@@ -32,6 +35,8 @@ services:
         required: false
     environment:
       LIVEKIT_URL: ws://livekit:7880
+      LIVEKIT_API_KEY: devkey
+      LIVEKIT_API_SECRET: secret
     depends_on: [livekit]
     restart: unless-stopped
 
