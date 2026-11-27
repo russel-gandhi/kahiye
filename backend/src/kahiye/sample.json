@@ -1,0 +1,93 @@
+{
+  "title": "Sample consultation (scripted demo)",
+  "note": "A scripted replay so the product can be seen without API keys. All text is pre-written; nothing is generated live.",
+  "participants": [
+    {"id": "hw", "name": "Asha", "role": "health_worker", "lang": "hi"},
+    {"id": "p", "name": "Sunita Devi", "role": "patient", "lang": "bho"},
+    {"id": "d", "name": "Dr Rao", "role": "doctor", "lang": "en"},
+    {"id": "s", "name": "Ravi (by phone)", "role": "family", "lang": "hi"}
+  ],
+  "steps": [
+    {
+      "turn": {"id": "L1", "t": 2, "speaker_id": "hw", "speaker_name": "Asha", "role": "health_worker", "lang": "hi",
+        "original": "डॉक्टर साहब, ये सुनीता देवी हैं, 58 साल की। इन्हें सीने में दर्द है।",
+        "translations": {"en": "Doctor, this is Sunita Devi, 58 years old. She has chest pain.",
+                         "bho": "डॉक्टर साहब, ई सुनीता देवी हई, 58 बरिस के। इनका छाती में दरद बा।"}},
+      "intake": {"chief_complaint": {"value": "Chest pain", "evidence": ["L1"]}}
+    },
+    {
+      "turn": {"id": "L2", "t": 9, "speaker_id": "d", "speaker_name": "Dr Rao", "role": "doctor", "lang": "en",
+        "original": "When did the pain start, and is it worse when she climbs stairs?",
+        "translations": {"hi": "दर्द कब शुरू हुआ, और क्या सीढ़ियाँ चढ़ते समय ज़्यादा होता है?",
+                         "bho": "दरद कब से शुरू भइल, आ का सीढ़ी चढ़त घरी ज़्यादा होला?"}}
+    },
+    {
+      "turn": {"id": "L3", "t": 16, "speaker_id": "p", "speaker_name": "Sunita Devi", "role": "patient", "lang": "bho",
+        "original": "तीन दिन से दरद बा। सीढ़ी चढ़ीले त छाती जकड़ जाला।",
+        "translations": {"en": "The pain has been there for three days. When I climb stairs, my chest tightens.",
+                         "hi": "तीन दिन से दर्द है। सीढ़ियाँ चढ़ती हूँ तो सीना जकड़ जाता है।"}},
+      "intake": {"duration": {"value": "3 days", "evidence": ["L3"]},
+                 "warning_signs": {"value": "Chest tightness when climbing stairs", "evidence": ["L3"]}}
+    },
+    {
+      "turn": {"id": "L4", "t": 24, "speaker_id": "d", "speaker_name": "Dr Rao", "role": "doctor", "lang": "en",
+        "original": "Any breathlessness or sweating with the pain?",
+        "translations": {"hi": "क्या दर्द के साथ साँस फूलती है या पसीना आता है?",
+                         "bho": "दरद के संगे साँस फूलेला कि पसीना आवेला?"}}
+    },
+    {
+      "turn": {"id": "L5", "t": 30, "speaker_id": "p", "speaker_name": "Sunita Devi", "role": "patient", "lang": "bho",
+        "original": "हँ, साँस फूले लागेला। पसीना ना आवे।",
+        "translations": {"en": "Yes, I get breathless. No sweating.",
+                         "hi": "हाँ, साँस फूलने लगती है। पसीना नहीं आता।"}},
+      "intake": {"warning_signs": {"value": "Chest tightness on stairs; breathlessness (no sweating)", "evidence": ["L3", "L5"]}}
+    },
+    {
+      "turn": {"id": "L6", "t": 38, "speaker_id": "d", "speaker_name": "Dr Rao", "role": "doctor", "lang": "en",
+        "original": "Okay. I'm sending an ECG request to the centre. Take care.",
+        "translations": {"hi": "ठीक है। मैं केंद्र को ईसीजी जाँच भेज रहा हूँ। ध्यान रखिए।",
+                         "bho": "ठीक बा। हम केंद्र पर ईसीजी जाँच भेजत बानी। धियान राखीं।"}}
+    },
+    {
+      "turn": {"id": "L7", "t": 41, "speaker_id": "kahiye", "speaker_name": "Kahiye", "role": "kahiye", "lang": "en",
+        "original": "Doctor, we haven't asked about her current medicines and allergies yet. Her son Ravi is on the line.",
+        "translations": {"hi": "डॉक्टर साहब, हमने अभी तक इनकी चल रही दवाइयों और एलर्जी के बारे में नहीं पूछा है। इनका बेटा रवि फ़ोन पर है।",
+                         "bho": "डॉक्टर साहब, हमनी के अबहीं ले इनकर चलत दवाई आ एलर्जी के बारे में ना पूछले बानी। इनकर बेटा रवि फोन पर बाड़न।"}},
+      "intervention": "missing"
+    },
+    {
+      "turn": {"id": "L8", "t": 47, "speaker_id": "d", "speaker_name": "Dr Rao", "role": "doctor", "lang": "en",
+        "original": "Thank you, Kahiye. Ravi, is your mother taking any medicines? Any allergies?",
+        "translations": {"hi": "धन्यवाद, कहिए। रवि, क्या आपकी माँ कोई दवा ले रही हैं? कोई एलर्जी?",
+                         "bho": "धन्यवाद, कहिए। रवि, का तोहार माई कवनो दवाई लेत बाड़ी? कवनो एलर्जी?"}}
+    },
+    {
+      "turn": {"id": "L9", "t": 54, "speaker_id": "s", "speaker_name": "Ravi (by phone)", "role": "family", "lang": "hi",
+        "original": "हाँ, वो रोज़ बीपी की गोली लेती हैं, एम्लोडिपिन। किसी दवा से एलर्जी नहीं है।",
+        "translations": {"en": "Yes, she takes a BP tablet every day, amlodipine. No drug allergies.",
+                         "bho": "हँ, ऊ रोज बीपी के गोली लेली, एम्लोडिपिन। कवनो दवाई से एलर्जी नइखे।"}},
+      "intake": {"current_medicines": {"value": "Amlodipine (BP tablet), daily", "evidence": ["L9"]},
+                 "allergies": {"value": "No known drug allergies", "evidence": ["L9"]},
+                 "past_conditions": {"value": "High blood pressure (on treatment)", "evidence": ["L9"]}}
+    },
+    {
+      "turn": {"id": "L10", "t": 62, "speaker_id": "d", "speaker_name": "Dr Rao", "role": "doctor", "lang": "en",
+        "original": "Good. Continue the BP tablet, do the ECG today, and come back tomorrow with the report.",
+        "translations": {"hi": "ठीक है। बीपी की गोली जारी रखें, आज ईसीजी कराएँ, और कल रिपोर्ट लेकर आएँ।",
+                         "bho": "ठीक बा। बीपी के गोली चालू राखीं, आज ईसीजी करवा लीं, आ काल्ह रिपोर्ट लेके आईं।"}}
+    }
+  ],
+  "summary": {
+    "doctor_summary": [
+      {"point": "58-year-old woman with chest pain for 3 days.", "evidence": ["L1", "L3"]},
+      {"point": "Chest tightness on climbing stairs, with breathlessness; no sweating.", "evidence": ["L3", "L5"]},
+      {"point": "On amlodipine daily for high blood pressure; no known drug allergies.", "evidence": ["L9"]},
+      {"point": "Plan: ECG today at the centre, continue BP tablet, review tomorrow with report.", "evidence": ["L6", "L10"]}
+    ],
+    "family_note": {
+      "lang": "bho",
+      "text": "आज केंद्र पर ईसीजी करवा लीं। बीपी के गोली रोज लेत रहीं। काल्ह रिपोर्ट लेके डॉक्टर साहब से फेर मिलीं।",
+      "english": "Get the ECG done at the centre today. Keep taking the BP tablet every day. See the doctor again tomorrow with the report."
+    }
+  }
+}

@@ -32,3 +32,19 @@ class SarvamText:
         except ApiError as e:
             raise ProviderError(f"Sarvam translate failed ({e.status_code})") from e
         return response.translated_text
+
+    async def speak(self, text: str, lang_code: str) -> bytes:
+        """WAV bytes from Bulbul v4 flash."""
+        if self._client is None:
+            raise KeyNotSet("Sarvam")
+        try:
+            response = await self._client.text_to_speech.convert(
+                text=text[:2500], language_code=lang_code, model="bulbul:v4-flash", output_audio_codec="wav"
+            )
+        except ApiError as e:
+            raise ProviderError(f"Sarvam TTS failed ({e.status_code})") from e
+        if not response.audios:
+            raise ProviderError("Sarvam TTS returned no audio")
+        import base64
+
+        return base64.b64decode(response.audios[0])
