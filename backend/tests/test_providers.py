@@ -122,6 +122,15 @@ async def test_to_many_skips_failed_targets():
     assert out == {"hi": "[hi-IN] hello"}
 
 
+def test_placeholder_and_quoted_values(monkeypatch, tmp_path):
+    monkeypatch.chdir(tmp_path)
+    monkeypatch.setenv("SARVAM_API_KEY", "your-sarvam-key")
+    monkeypatch.setenv("GEMINI_API_KEY", '"real-looking-key"')
+    s = Settings()
+    assert s.sarvam_api_key == "" and not s.sarvam_ready
+    assert s.gemini_api_key == "real-looking-key"
+
+
 def test_settings_start_with_no_keys(monkeypatch, tmp_path):
     monkeypatch.chdir(tmp_path)  # no .env here
     for var in ("SARVAM_API_KEY", "GEMINI_API_KEY", "GROQ_API_KEY", "BHASHINI_USER_ID"):

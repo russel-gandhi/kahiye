@@ -30,7 +30,7 @@ class SarvamText:
                 mode="modern-colloquial" if mayura else "formal",
             )
         except ApiError as e:
-            raise ProviderError(f"Sarvam translate failed ({e.status_code})") from e
+            raise ProviderError(f"Sarvam translate failed ({e.status_code}): {str(e.body)[:300]}") from e
         return response.translated_text
 
     async def speak(self, text: str, lang_code: str) -> bytes:

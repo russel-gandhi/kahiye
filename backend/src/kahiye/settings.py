@@ -5,11 +5,31 @@ from __future__ import annotations
 
 from functools import lru_cache
 
+from pydantic import field_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
+
+SECRET_FIELDS = (
+    "sarvam_api_key",
+    "gemini_api_key",
+    "groq_api_key",
+    "bhashini_user_id",
+    "bhashini_api_key",
+    "bhashini_pipeline_id",
+)
 
 
 class Settings(BaseSettings):
     model_config = SettingsConfigDict(env_file=".env", env_file_encoding="utf-8", extra="ignore")
+
+    @field_validator(*SECRET_FIELDS, mode="before")
+    @classmethod
+    def _placeholder_is_unset(cls, v: object) -> object:
+        """Values copied unchanged from .env.example ("your-sarvam-key") count as not set."""
+        if isinstance(v, str):
+            v = v.strip().strip("\"'")
+            if not v or v.lower().startswith("your-") or v.lower().startswith("your_"):
+                return ""
+        return v
 
     # LiveKit. Defaults match `livekit-server --dev`, whose devkey/secret are public placeholders.
     livekit_url: str = "ws://localhost:7880"

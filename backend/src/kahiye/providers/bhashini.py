@@ -36,7 +36,8 @@ class Bhashini:
         }
         try:
             r = await self._http.post(CONFIG_URL, json=body, headers=self._headers)
-            r.raise_for_status()
+            if r.is_error:  # Bhashini explains failures in the body; keep it for the logs
+                raise ProviderError(f"Bhashini config call failed for {task}: {r.status_code} {r.text[:300]}")
             data = r.json()
             endpoint = data["pipelineInferenceAPIEndPoint"]
             auth = endpoint["inferenceApiKey"]
