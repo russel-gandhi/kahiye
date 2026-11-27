@@ -50,9 +50,7 @@ class Bhashini:
     async def _compute(self, task: str, language: dict, extra: dict, input_data: dict) -> dict:
         url, auth, service_id = await self._config(task, language)
         body = {
-            "pipelineTasks": [
-                {"taskType": task, "config": {"language": language, "serviceId": service_id, **extra}}
-            ],
+            "pipelineTasks": [{"taskType": task, "config": {"language": language, "serviceId": service_id, **extra}}],
             "inputData": input_data,
         }
         try:

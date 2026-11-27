@@ -74,9 +74,7 @@ class Policy:
         self.pending.sort(key=lambda p: (PRIORITY[p.kind], p.created_at))
         for p in self.pending:
             cooling = (
-                p.kind != "addressed"
-                and self.last_spoke_at is not None
-                and now - self.last_spoke_at < COOLDOWN_SECONDS
+                p.kind != "addressed" and self.last_spoke_at is not None and now - self.last_spoke_at < COOLDOWN_SECONDS
             )
             if cooling:
                 continue

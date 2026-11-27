@@ -8,9 +8,7 @@ from kahiye.policy import Intervention, Policy
 
 def make_conversation() -> Conversation:
     c = Conversation(started_at=0.0)
-    c.add(
-        speaker_id="d", speaker_name="Dr Rao", role="doctor", lang="en", text="When did the pain start?", at=5
-    )
+    c.add(speaker_id="d", speaker_name="Dr Rao", role="doctor", lang="en", text="When did the pain start?", at=5)
     t = c.add(speaker_id="p", speaker_name="Sunita", role="patient", lang="bho", text="तीन दिन से", at=9)
     t.translations["en"] = "For three days"
     return c

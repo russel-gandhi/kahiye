@@ -28,9 +28,7 @@ class Translator:
         if not route.needed or not text.strip():
             return text
         if route.engine == "bhashini":
-            return await self._bhashini.translate(
-                text, route.src.code_for("bhashini"), route.dst.code_for("bhashini")
-            )
+            return await self._bhashini.translate(text, route.src.code_for("bhashini"), route.dst.code_for("bhashini"))
         return await self._sarvam.translate(
             text,
             route.src.code_for("sarvam"),
@@ -43,7 +41,5 @@ class Translator:
         import asyncio
 
         targets = {t for t in targets if t != src}
-        results = await asyncio.gather(
-            *(self.translate(text, src, t) for t in targets), return_exceptions=True
-        )
+        results = await asyncio.gather(*(self.translate(text, src, t) for t in targets), return_exceptions=True)
         return {t: r for t, r in zip(targets, results, strict=True) if isinstance(r, str)}
