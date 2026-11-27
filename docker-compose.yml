@@ -1,0 +1,42 @@
+# `docker compose up` -> open http://localhost:3000
+# Starts with NO secret keys: LiveKit runs in dev mode with its public placeholder keys
+# (devkey / secret), and features needing Sarvam / Anthropic / Bhashini show "key not set".
+# To enable them, copy .env.example to .env and fill in your keys.
+
+services:
+  livekit:
+    image: livekit/livekit-server:v1.13
+    command: --dev --bind 0.0.0.0 --node-ip 127.0.0.1
+    ports:
+      - "7880:7880"
+      - "7881:7881"
+      - "7882:7882/udp"
+
+  api:
+    build: ./backend
+    env_file:
+      - path: .env
+        required: false
+    environment:
+      LIVEKIT_URL: ws://livekit:7880
+      LIVEKIT_PUBLIC_URL: ws://localhost:7880
+    ports:
+      - "8000:8000"
+    depends_on: [livekit]
+
+  agent:
+    build: ./backend
+    command: ["python", "-m", "kahiye.agent", "start"]
+    env_file:
+      - path: .env
+        required: false
+    environment:
+      LIVEKIT_URL: ws://livekit:7880
+    depends_on: [livekit]
+    restart: unless-stopped
+
+  web:
+    build: ./frontend
+    ports:
+      - "3000:3000"
+    depends_on: [api]
