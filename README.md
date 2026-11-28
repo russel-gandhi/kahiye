@@ -16,16 +16,58 @@ Built for **India Runs on Voice**, a hackathon by Scaler × Wispr Flow (Healthca
 ## Languages
 Hindi, English, Kannada, Gujarati, Marathi (Sarvam AI) and Bhojpuri (experimental, via Bhashini).
 
+## Run it
+```bash
+docker compose up --build
+```
+Open **http://localhost:3000**. No keys or `.env` needed:
+- **Load sample consultation** replays a recorded Bhojpuri consultation (live captions in every language, intake checklist, the missed-medicines reminder, closing summary). No API calls.
+- **Join a call** works too: open the link on 2–3 devices or tabs, pick a role and language each. Without keys, captions and the AI show "key not set".
+
+To turn on live speech, translation and the AI participant, copy `.env.example` to `.env` and fill in the keys you have (Sarvam for speech, a free Gemini or Groq key for the brain, Bhashini for Bhojpuri), then `docker compose up` again.
+
+| Port | Service |
+|---|---|
+| 3000 | Website (the app) |
+| 8000 | API (`/api/health`, `/api/languages`, `/api/sample`, `/api/token`) |
+| 7880 | LiveKit dev server (rooms) |
+
+Live deployment: see [DEPLOY.md](DEPLOY.md).
+
+### Without Docker (development)
+```bash
+cd backend && uv sync && uv run uvicorn kahiye.api:app --port 8000   # API
+cd backend && uv run python -m kahiye.agent dev                      # AI participant (needs a LiveKit server)
+cd frontend && npm install && npm run dev                            # website on :3000
+cd backend && uv run pytest                                          # tests
+```
+
+## How it works
+- Every participant joins a **LiveKit** room with a role and a language. The **Kahiye agent** joins the same room and runs one speech-to-text stream per participant, so it always knows who spoke.
+- Each turn is translated for every listener (Sarvam Mayura for English ↔ Indian, sarvam-translate for Indian ↔ Indian, Bhashini for Bhojpuri), keeping the original.
+- A small LLM brain (Gemini free tier, Groq fallback) updates the intake checklist in batches and decides whether Kahiye should speak: a re-ask, a reminder of an unasked question, or an answer when someone says "Kahiye, …". It never diagnoses or prescribes.
+- Kahiye speaks only at a pause, in the listener's language (Sarvam Bulbul), and stops if someone talks over it.
+
+| Piece | Code |
+|---|---|
+| Agent (LiveKit worker) | `backend/src/kahiye/agent.py` |
+| Consultation state machine | `backend/src/kahiye/consultation.py` |
+| Brain + LLM providers | `backend/src/kahiye/brain.py`, `llm.py` |
+| When to speak | `backend/src/kahiye/policy.py` |
+| Languages + translation routing | `backend/src/kahiye/languages.yaml`, `routing.py`, `translator.py` |
+| API | `backend/src/kahiye/api.py` |
+| Website | `frontend/src/` (Join, Call, Sample) |
+
 ## Repo layout
 | Folder | Contents |
 |---|---|
+| `backend/` | Python agent, API and tests |
+| `frontend/` | React + TypeScript website |
 | `research/` | Problem research, judge/sponsor research, competitor and feasibility notes |
 | `round1/` | Round 1 submissions: idea, prompt, impact |
 | `round2/` | Round 2 brief and rules |
 | `plan/` | Implementation plan |
 | `bhashini/` | Bhashini API access request and presentation |
-
-Code for the prototype is coming next.
 
 ## Team
 - Russel Gandhi
