@@ -9,9 +9,10 @@ import {
   useParticipants,
 } from "@livekit/components-react";
 import { ConnectionState, Track, type Participant as LkParticipant } from "livekit-client";
-import { useEffect, useReducer, useRef } from "react";
+import { useEffect, useReducer, useRef, useState } from "react";
 import { Feed, IntakePanel, SummaryView, langName } from "./components";
 import type { Session } from "./Join";
+import { useReadAloud } from "./readAloud";
 import { ROLE_LABEL, type Intake, type KeyStatus, type Language, type Participant, type Summary, type Turn } from "./types";
 
 interface State {
@@ -104,6 +105,9 @@ function CallView({ session, languages, onLeave }: { session: Session; languages
 
   const me = state.people.find((p) => p.id === session.identity);
   const viewerLang = me?.lang ?? (session.lang === "auto" ? "en" : session.lang);
+  // Patients hear other people's lines read aloud in their language (on by default for them).
+  const [readAloud, setReadAloud] = useState(session.role === "patient");
+  const aloud = useReadAloud(state.turns, me, readAloud);
   const inviteLink = `${location.origin}${location.pathname}?room=${session.room}`;
 
   return (
@@ -119,6 +123,14 @@ function CallView({ session, languages, onLeave }: { session: Session; languages
         <div className="row">
           <StartAudio label="Enable audio" className="btn ghost small" />
           <TrackToggle source={Track.Source.Microphone} className="btn small" />
+          <button
+            className={`btn small ${readAloud ? "" : "ghost"}`}
+            onClick={() => setReadAloud((v) => !v)}
+            aria-pressed={readAloud}
+            title="Hear what others say, spoken in your language, on this device only"
+          >
+            {aloud.speaking ? "🔊 Reading…" : readAloud ? "🔊 Read aloud: on" : "🔈 Read aloud: off"}
+          </button>
           <button className="btn ghost small" onClick={() => control({ type: "end_call" })} disabled={state.summarizing}>
             {state.summarizing ? "Summarising…" : "End & summarise"}
           </button>
@@ -128,6 +140,7 @@ function CallView({ session, languages, onLeave }: { session: Session; languages
         </div>
       </header>
 
+      {readAloud && aloud.note && <p className="notice small">{aloud.note}</p>}
       {state.notices.map((n) => (
         <p key={n} className="notice small">
           {n}
