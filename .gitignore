@@ -27,12 +27,5 @@ desktop.ini
 # Private working notes
 round2/video-script.md
 
-# Video production: generated media stays local (the film goes to YouTube)
-video-production/.venv/
-video-production/clips/
-video-production/parts/
-video-production/renders/
-video-production/audio/
-video-production/frames/
-video-production/_raw/
-video-production/*.mp4
+# Video production stays local (the film is on YouTube)
+video-production/
