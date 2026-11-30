@@ -23,3 +23,6 @@ desktop.ini
 
 # Claude Code local settings
 .claude/settings.local.json
+
+# Private working notes
+round2/video-script.md
