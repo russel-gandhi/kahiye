@@ -172,7 +172,7 @@ frame(c, 4, "The solution", "An AI that joins the call as one more participant")
 cw = (W - 2 * M - 14) / 2
 for i, (t, s, warm) in enumerate([
     ("Knows who said what", "Each person joins from their own device, so every sentence is tied to a speaker, a role and a language, even with mid-sentence switching.", False),
-    ("Everyone reads in their own language", "Live captions translated for each listener. The original words are always kept and one tap away.", False),
+    ("Everyone reads in their own language", "Live captions translated for each listener, and read aloud to patients who can't read. The original words are always kept.", False),
     ("Keeps a live intake checklist", "Complaint, duration, medicines, allergies, warning signs. Every value links to the exact line it came from.", False),
     ("Speaks only when it matters", "Re-asks a misunderstood question in the listener's language. Reminds the doctor of an unasked question before the call ends. Answers 'Kahiye, ...'", True),
 ]):
@@ -245,6 +245,7 @@ rows = [
     ["Live captions + translation: Hindi, English, Kannada, Gujarati, Marathi", "Working (Sarvam)"],
     ["Intake checklist with cited evidence; missed-question reminder; re-asks", "Working (Gemini, batched); reminder also works with no LLM"],
     ["Kahiye's voice in the listener's language, with barge-in", "Working (Sarvam Bulbul)"],
+    ["Read aloud for patients who can't read: others' lines spoken in their language, on their device only", "Built (new): Hindi, English, Kannada, Gujarati, Marathi; mic muted while reading"],
     ["End-of-call doctor summary + family note", "Working; family voice note in Hindi/English/Kannada/Gujarati/Marathi"],
     ["Bhojpuri speech, translation and voice", "Built for Bhashini; waiting for Bhashini API approval. Shown in the sample"],
     ["Family joining from a keypad phone (phone dial-in)", "Next: LiveKit SIP + an Indian telephony provider"],
