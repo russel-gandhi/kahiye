@@ -20,6 +20,16 @@ export default function App() {
 
   return (
     <>
+      <header className="site-header">
+        <a className="brand" href="/" aria-label="Kahiye home">
+          <span className="brand-mark" aria-hidden="true"><i /><i /><i /><i /><i /></span>
+          <span>Kahiye <span className="brand-native">कहिए</span></span>
+        </a>
+        <span className="header-note">Every voice, closer to care.</span>
+        {view.name === "join" && <button className="btn ghost small" onClick={() => setView({ name: "sample" })}>Explore the sample <span aria-hidden="true">↗</span></button>}
+        {view.name === "sample" && <span className="mode-label">Sample consultation</span>}
+        {view.name === "call" && <span className="mode-label">Consultation room</span>}
+      </header>
       {apiDown && <p className="notice banner">Can't reach the Kahiye API. Is the backend running?</p>}
       {view.name === "join" && (
         <Join
@@ -32,7 +42,8 @@ export default function App() {
       {view.name === "sample" && <Sample languages={languages} onExit={() => setView({ name: "join" })} />}
       {view.name === "call" && <Call session={view.session} languages={languages} onLeave={() => setView({ name: "join" })} />}
       <footer className="foot">
-        Kahiye never diagnoses or prescribes. It listens, asks, translates and summarises; the doctor decides.
+        <span>Har awaaz, doctor tak.</span>
+        <span>Kahiye helps the conversation. Your doctor decides your care.</span>
       </footer>
     </>
   );

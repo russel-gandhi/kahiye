@@ -157,4 +157,43 @@ async def test_llm_call_cap_protects_free_quota():
 
 async def test_summary_without_key_reports_it():
     out = await make(FakeBrain(ready=False)).summary()
-    assert out["error"] == "LLM key not set (GEMINI_API_KEY)"
+    assert "LLM key not set" in out["error"]
+
+
+async def test_provider_failure_is_visible_and_closing_reminder_still_works():
+    from kahiye.providers import ProviderError
+
+    class BrokenBrain(FakeBrain):
+        async def think(self, *args):
+            raise ProviderError("AI unavailable")
+
+    c = make(BrokenBrain())
+    await c.hear("d", "Okay, take care")
+    events = await c.think(now=1)
+    assert events == [{"type": "notice", "text": "AI unavailable"}]
+    assert c.policy.pending[0].kind == "missing"
+
+
+async def test_summary_respects_request_limit():
+    brain = FakeBrain()
+    brain.calls = 2
+    c = make(brain)
+    c.max_llm_calls = 2
+    out = await c.summary()
+    assert "limit reached" in out["error"]
+    assert out["doctor_summary"] == [] and out["family_note"] is None
+
+
+async def test_empty_or_failed_summary_is_reported():
+    from kahiye.providers import ProviderError
+
+    class EmptyBrain(FakeBrain):
+        async def summarize(self, *args):
+            return {"doctor_summary": [], "family_note_en": ""}
+
+    class BrokenBrain(FakeBrain):
+        async def summarize(self, *args):
+            raise ProviderError("AI unavailable")
+
+    assert "No summary" in (await make(EmptyBrain()).summary())["error"]
+    assert "AI unavailable" in (await make(BrokenBrain()).summary())["error"]

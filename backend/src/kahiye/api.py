@@ -20,7 +20,6 @@ from fastapi.staticfiles import StaticFiles
 from livekit import api as lk
 from pydantic import BaseModel, Field
 
-from . import routing
 from .languages import UnsupportedLanguage, registry
 from .providers import KeyNotSet, ProviderError
 from .providers.bhashini import Bhashini
@@ -106,7 +105,9 @@ async def speak(req: SpeakRequest) -> Response:
     """WAV audio of a text in a language (used for the family voice note's Play button)."""
     s = settings()
     try:
-        lang = routing.tts_language(registry().get(req.lang), registry(), s.bhashini_ready)
+        # This text is already in req.lang. Do not silently pronounce Bhojpuri
+        # text with a Hindi voice and label the result as Bhojpuri.
+        lang = registry().get(req.lang)
     except UnsupportedLanguage as e:
         raise HTTPException(400, str(e)) from e
     try:

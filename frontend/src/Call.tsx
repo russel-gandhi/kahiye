@@ -102,7 +102,7 @@ function CallView({ session, languages, onLeave }: { session: Session; languages
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [connection]);
 
-  const me = state.people.find((p) => p.name === session.name && p.role === session.role);
+  const me = state.people.find((p) => p.id === session.identity);
   const viewerLang = me?.lang ?? (session.lang === "auto" ? "en" : session.lang);
   const inviteLink = `${location.origin}${location.pathname}?room=${session.room}`;
 

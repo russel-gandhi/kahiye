@@ -68,6 +68,7 @@ class Room:
         self.source = rtc.AudioSource(OUT_RATE, 1)
         self.playback: asyncio.Task | None = None
         self.tasks: dict[str, list[asyncio.Task]] = {}
+        self.summarizing = False
 
     # --- messaging ----------------------------------------------------------------------
 
@@ -84,13 +85,18 @@ class Room:
 
     # --- participants -------------------------------------------------------------------
 
-    async def on_join(self, p: rtc.RemoteParticipant) -> None:
+    def register(self, p: rtc.RemoteParticipant) -> dict:
         try:
             meta = json.loads(p.metadata or "{}")
         except ValueError:
             meta = {}
         name, role, lang = meta.get("name") or p.name, meta.get("role", ""), meta.get("lang", "auto")
-        await self.send(self.consult.join(p.identity, name, role, lang))
+        return self.consult.join(p.identity, name, role, lang)
+
+    async def on_join(self, p: rtc.RemoteParticipant) -> None:
+        if p.identity not in self.consult.participants:
+            self.register(p)
+        await self.send(self.consult.participants_event())
 
     async def on_leave(self, p: rtc.RemoteParticipant) -> None:
         for task in self.tasks.pop(p.identity, []):
@@ -102,7 +108,11 @@ class Room:
 
     def listen(self, track: rtc.Track, p: rtc.RemoteParticipant) -> None:
         if p.identity not in self.consult.participants:
-            return
+            # A track can arrive before the scheduled participant_connected coroutine.
+            asyncio.create_task(self.send(self.register(p)))
+        if p.identity in self.tasks:
+            for task in self.tasks.pop(p.identity):
+                task.cancel()
         audio = rtc.AudioStream(track, sample_rate=STT_RATE, num_channels=1)
         vad_stream = self.vad.stream()
         participant = self.consult.participants[p.identity]
@@ -169,8 +179,8 @@ class Room:
         if self.consult.is_urgent(turn):  # "Kahiye, ..." or the doctor wrapping up: decide now
             await self.think()
 
-    async def think(self) -> None:
-        if self.thinking.locked():
+    async def think(self, *, wait: bool = False) -> None:
+        if self.thinking.locked() and not wait:
             return
         async with self.thinking:
             for e in await self.consult.think():
@@ -230,10 +240,26 @@ class Room:
             return
         if msg.get("type") == "hello":
             await self.send_state()
-        elif msg.get("type") == "end_call":
-            await self.send({"type": "summary_pending"})
-            await self.think()  # fold in any turns the last batch hadn't covered
-            await self.send(await self.consult.summary())
+        elif msg.get("type") == "end_call" and not self.summarizing:
+            self.summarizing = True
+            try:
+                await self.send({"type": "summary_pending"})
+                await self.think(wait=True)  # finish an in-flight batch before summarizing
+                async with self.thinking:
+                    result = await asyncio.wait_for(self.consult.summary(), timeout=45)
+                await self.send(result)
+            except Exception as e:
+                log.warning("summary failed: %s", type(e).__name__)
+                await self.send(
+                    {
+                        "type": "summary",
+                        "doctor_summary": [],
+                        "family_note": None,
+                        "error": "Summary unavailable. Your transcript and checklist are still here. Please retry.",
+                    }
+                )
+            finally:
+                self.summarizing = False
 
 
 def wav_frames(data: bytes) -> list[rtc.AudioFrame]:

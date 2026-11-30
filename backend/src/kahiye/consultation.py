@@ -134,8 +134,10 @@ class Consultation:
                 decision = await self.brain.think(
                     self.conversation, self.intake, {pid: p.to_public() for pid, p in self.participants.items()}
                 )
-            except KeyNotSet:
-                pass
+            except (KeyNotSet, ProviderError) as e:
+                events.append({"type": "notice", "text": str(e)})
+        elif self.brain.ready:
+            events.append({"type": "notice", "text": "AI request limit reached for this consultation."})
         if apply_update(self.intake, decision.intake_update, self.conversation.ids()):
             events.append(self.intake_event())
 
@@ -198,11 +200,21 @@ class Consultation:
         family_lang = patient.lang if patient else "hi"
         result = {"type": "summary", "intake": self.intake.to_public(), "doctor_summary": [], "family_note": None}
         if not self.brain.ready:
-            result["error"] = "LLM key not set (GEMINI_API_KEY)"
+            result["error"] = "LLM key not set (configure the selected Gemini or Groq provider)."
             return result
-        data = await self.brain.summarize(self.conversation, self.intake)
+        if self.brain.calls >= self.max_llm_calls:
+            result["error"] = "AI request limit reached. The transcript and intake checklist are still available."
+            return result
+        try:
+            data = await self.brain.summarize(self.conversation, self.intake)
+        except (KeyNotSet, ProviderError) as e:
+            result["error"] = str(e)
+            return result
         result["doctor_summary"] = data.get("doctor_summary", [])
         note_en = data.get("family_note_en", "")
+        if not result["doctor_summary"] and not note_en:
+            result["error"] = "No summary could be generated. The transcript and intake checklist are still available."
+            return result
         note = note_en
         if note_en and family_lang != "en":
             try:

@@ -99,3 +99,41 @@ async def test_gemini_failure_returns_empty_instead_of_raising():
 
     llm._client.aio.models.generate_content = boom  # type: ignore[method-assign]
     assert await llm.complete_json("s", "u", {"type": "object"}, 100) == ""
+
+
+async def test_empty_provider_response_is_not_treated_as_a_success():
+    from kahiye.providers import ProviderError
+
+    with pytest.raises(ProviderError, match="AI unavailable"):
+        await Brain(FakeLLM("")).think(Conversation(), Intake(), {})
+
+
+@pytest.mark.parametrize("reply", ["[]", "null", '{"doctor_summary": null}', "not json"])
+async def test_malformed_summary_is_reported(reply):
+    from kahiye.providers import ProviderError
+
+    with pytest.raises(ProviderError, match="invalid summary"):
+        await Brain(FakeLLM(reply)).summarize(Conversation(), Intake())
+
+
+async def test_summary_removes_unknown_evidence_and_malformed_points():
+    c = Conversation()
+    c.add(speaker_id="p", speaker_name="Patient", role="patient", lang="en", text="Knee pain")
+    reply = json.dumps(
+        {
+            "doctor_summary": [
+                {"point": "Knee pain", "evidence": ["L1", "L999"]},
+                {"point": "Invented", "evidence": ["L999"]},
+                None,
+                {"point": 42, "evidence": ["L1"]},
+            ],
+            "family_note_en": None,
+        }
+    )
+    out = await Brain(FakeLLM(reply)).summarize(c, Intake())
+    assert out == {"doctor_summary": [{"point": "Knee pain", "evidence": ["L1"]}], "family_note_en": ""}
+
+
+def test_reask_without_a_question_reference_is_discarded():
+    out = parse_decision(json.dumps({"misunderstood": [{"listener_speaker_id": "p", "reask_en": "Hello"}]}), SPEAKERS)
+    assert out.misunderstood == []

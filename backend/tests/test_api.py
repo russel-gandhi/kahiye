@@ -43,6 +43,25 @@ def test_speak_without_key_is_503():
     assert r.status_code == 503 and "key not set" in r.json()["detail"]
 
 
+def test_bhojpuri_voice_does_not_silently_use_hindi(monkeypatch):
+    import kahiye.api as api_module
+    from kahiye.settings import Settings
+
+    monkeypatch.setattr(
+        api_module,
+        "settings",
+        lambda: Settings(
+            _env_file=None,
+            sarvam_api_key="configured",
+            bhashini_user_id="",
+            bhashini_api_key="",
+            bhashini_pipeline_id="",
+        ),
+    )
+    r = client.post("/api/speak", json={"text": "Test note", "lang": "bho"})
+    assert r.status_code == 503 and "Bhashini key not set" in r.json()["detail"]
+
+
 def test_sample_consultation_is_internally_consistent():
     sample = client.get("/api/sample").json()
     ids = [s["turn"]["id"] for s in sample["steps"]]

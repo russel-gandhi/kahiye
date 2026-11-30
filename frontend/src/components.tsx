@@ -52,6 +52,9 @@ export function Feed({
               </span>
             </header>
             <p className="text">{shown}</p>
+            {translated && !mine && (
+              <p className="notice small">Translation to {langName(languages, viewerLang)} is unavailable. Showing {t.translations.en ? "English" : "the original"}.</p>
+            )}
             {translated && (
               <button
                 className="original-toggle"
@@ -125,6 +128,8 @@ export function SummaryView({ summary, languages }: { summary: Summary; language
   const [audioError, setAudioError] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
   const note = summary.family_note;
+
+  useEffect(() => () => { if (audio) URL.revokeObjectURL(audio); }, [audio]);
 
   async function play() {
     if (!note) return;

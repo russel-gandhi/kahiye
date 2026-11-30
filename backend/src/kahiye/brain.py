@@ -7,6 +7,7 @@ decide what actually happens, so a bad reply can't do damage.
 
 from __future__ import annotations
 
+import asyncio
 import json
 import logging
 from dataclasses import dataclass, field
@@ -112,7 +113,11 @@ def parse_decision(text: str, speaker_ids: set[str]) -> Decision:
     misunderstood = [
         m
         for m in data.get("misunderstood") or []
-        if isinstance(m, dict) and m.get("listener_speaker_id") in speaker_ids and m.get("reask_en")
+        if isinstance(m, dict)
+        and m.get("listener_speaker_id") in speaker_ids
+        and isinstance(m.get("question_turn"), str)
+        and isinstance(m.get("reask_en"), str)
+        and m["reask_en"].strip()
     ]
     answer = data.get("answer")
     if not (isinstance(answer, dict) and answer.get("to_speaker_id") in speaker_ids and answer.get("answer_en")):
@@ -150,7 +155,17 @@ class Brain:
         if self._llm is None:
             raise KeyNotSet("LLM")
         self.calls += 1
-        return await self._llm.complete_json(system, user, schema, max_tokens)
+        try:
+            text = await asyncio.wait_for(self._llm.complete_json(system, user, schema, max_tokens), timeout=30)
+        except Exception as e:
+            # Do not log SDK exception bodies, which can contain credentials or transcript text.
+            log.warning("LLM request failed: %s", type(e).__name__)
+            text = ""
+        if not text:
+            from .providers import ProviderError
+
+            raise ProviderError("AI unavailable. Check the provider connection, model and quota.")
+        return text
 
     async def think(self, conversation: Conversation, intake: Intake, participants: dict[str, dict]) -> Decision:
         """One call covering every turn since the last call (calls are batched, see consultation.py)."""
@@ -187,12 +202,24 @@ class Brain:
             "steps the doctor actually said. No new medical advice."
         )
         text = await self._ask(SYSTEM, user, schema, 4000)
+        from .providers import ProviderError
+
         try:
             data = json.loads(text)
-        except (TypeError, ValueError):
-            return {"doctor_summary": [], "family_note_en": ""}
+        except (TypeError, ValueError) as e:
+            raise ProviderError("The AI returned an invalid summary. Please retry.") from e
+        if not isinstance(data, dict) or not isinstance(data.get("doctor_summary"), list):
+            raise ProviderError("The AI returned an invalid summary. Please retry.")
         valid = conversation.ids()
-        data["doctor_summary"] = [
-            p for p in data.get("doctor_summary", []) if any(e in valid for e in p.get("evidence", []))
-        ]
-        return data
+        points = []
+        for p in data["doctor_summary"]:
+            if not isinstance(p, dict) or not isinstance(p.get("point"), str):
+                continue
+            evidence = p.get("evidence")
+            if not isinstance(evidence, list):
+                continue
+            evidence = [e for e in evidence if isinstance(e, str) and e in valid]
+            if p["point"].strip() and evidence:
+                points.append({"point": p["point"], "evidence": evidence})
+        note = data.get("family_note_en")
+        return {"doctor_summary": points[:5], "family_note_en": note if isinstance(note, str) else ""}
