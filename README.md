@@ -9,7 +9,7 @@ Built for **India Runs on Voice**, a hackathon by Scaler × Wispr Flow (Healthca
 | | |
 |---|---|
 | **Live demo** | https://kahiye-nvhq.onrender.com (free hosting: the first visit may take ~30–60 s to wake up) |
-| **Demo video** | _YouTube link coming soon_ |
+| **Demo video** | https://youtu.be/VBKZqBHN9I4 (2:48) |
 | **Pitch deck** | [round2/Kahiye-pitch-deck.pdf](round2/Kahiye-pitch-deck.pdf) |
 
 Try **Load sample consultation** on the live demo: a scripted Bhojpuri · Hindi · English call that needs no microphone.
