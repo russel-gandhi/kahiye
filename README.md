@@ -21,7 +21,7 @@ Hindi, English, Kannada, Gujarati, Marathi (Sarvam AI) and Bhojpuri (experimenta
 docker compose up --build
 ```
 Open **http://localhost:3000**. No keys or `.env` needed:
-- **Load sample consultation** replays a recorded Bhojpuri consultation (live captions in every language, intake checklist, the missed-medicines reminder, closing summary). No API calls.
+- **Load sample consultation** replays a scripted Bhojpuri · Hindi · English consultation (captions in each viewer's language, the intake checklist, the missed-medicines reminder, the closing summary). All text is pre-written; no API calls.
 - **Join a call** works too: open the link on 2–3 devices or tabs, pick a role and language each. Without keys, captions and the AI show "key not set".
 
 To turn on live speech, translation and the AI participant, copy `.env.example` to `.env` and fill in the keys you have (Sarvam for speech, a free Gemini or Groq key for the brain, Bhashini for Bhojpuri), then `docker compose up` again.

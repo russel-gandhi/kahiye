@@ -129,7 +129,9 @@ class Consultation:
             return []
         events: list[dict] = []
         decision = Decision()
-        if self.brain.ready and self.brain.calls < self.max_llm_calls:
+        # Live turns stop one short of the cap: the last call is kept for the end-of-call summary,
+        # the most valuable output of the consultation.
+        if self.brain.ready and self.brain.calls < self.max_llm_calls - 1:
             try:
                 decision = await self.brain.think(
                     self.conversation, self.intake, {pid: p.to_public() for pid, p in self.participants.items()}

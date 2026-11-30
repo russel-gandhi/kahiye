@@ -148,11 +148,28 @@ async def test_wake_word_and_closing_are_urgent():
 async def test_llm_call_cap_protects_free_quota():
     brain = FakeBrain()
     c = make(brain)
-    c.max_llm_calls = 2
+    c.max_llm_calls = 3
     for i in range(5):
         await c.hear("d", f"question {i}")
         await c.think(now=i)
-    assert brain.calls == 2
+    assert brain.calls == 2  # cap 3, one call held back for the summary
+
+
+async def test_summary_still_runs_after_live_calls_hit_the_cap():
+    class CountingBrain(FakeBrain):
+        async def summarize(self, conversation, intake):
+            self.calls += 1
+            return await super().summarize(conversation, intake)
+
+    brain = CountingBrain()
+    c = make(brain)
+    c.max_llm_calls = 3
+    for i in range(5):
+        await c.hear("p", f"दरद बा {i}")
+        await c.think(now=i)
+    out = await c.summary()
+    assert "error" not in out and out["doctor_summary"]
+    assert brain.calls == 3
 
 
 async def test_summary_without_key_reports_it():

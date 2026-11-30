@@ -51,7 +51,7 @@ export function Join({ languages, keys, onJoin, onSample }: {
   return (
     <main className="join">
       <section className="hero">
-        <p className="eyebrow"><span className="eyebrow-dot" /> Care begins with a conversation</p>
+        <p className="eyebrow"><span className="eyebrow-dot" /> Har awaaz, doctor tak · Every voice reaches the doctor</p>
         <h1>Speak your language.<br /><span>Feel understood.</span></h1>
         <p className="lede">A little help for the conversations that matter. Kahiye brings translated captions and thoughtful reminders to your doctor's call.</p>
         <div className="hero-action">

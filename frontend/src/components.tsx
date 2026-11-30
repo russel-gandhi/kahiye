@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { api } from "./api";
-import { ROLE_LABEL, type Intake, type Language, type Summary, type Turn } from "./types";
+import { ROLE_LABEL, type Intake, type KeyStatus, type Language, type Summary, type Turn } from "./types";
 
 const clock = (s: number) => {
   const n = Math.max(0, Math.floor(s));
@@ -128,8 +128,18 @@ export function SummaryView({ summary, languages }: { summary: Summary; language
   const [audioError, setAudioError] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
   const note = summary.family_note;
+  const [keys, setKeys] = useState<KeyStatus | null>(null);
 
   useEffect(() => () => { if (audio) URL.revokeObjectURL(audio); }, [audio]);
+  useEffect(() => {
+    api.status().then(setKeys, () => setKeys(null));
+  }, []);
+
+  // Say up front when the voice can't play, instead of an error after the click.
+  const voiceProvider = note?.lang === "bho" ? "bhashini" : "sarvam";
+  const voiceMissing = keys !== null && !keys[voiceProvider];
+  const voiceReason =
+    voiceProvider === "bhashini" ? "Bhojpuri voice needs Bhashini access" : "Voice needs a Sarvam key";
 
   async function play() {
     if (!note) return;
@@ -168,8 +178,8 @@ export function SummaryView({ summary, languages }: { summary: Summary; language
           <p className="family-text">{note.text}</p>
           {note.lang !== "en" && <p className="family-en">{note.english}</p>}
           <div className="row">
-            <button className="btn" onClick={play} disabled={loading}>
-              {loading ? "Preparing audio…" : "▶ Play voice note"}
+            <button className="btn" onClick={play} disabled={loading || voiceMissing} title={voiceMissing ? voiceReason : undefined}>
+              {loading ? "Preparing audio…" : voiceMissing ? voiceReason : "▶ Play voice note"}
             </button>
             <button className="btn ghost" onClick={() => navigator.clipboard.writeText(note.text)}>
               Copy
