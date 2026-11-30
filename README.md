@@ -6,6 +6,14 @@ Kahiye is a voice AI that joins India's teleconsultations as one more participan
 
 Built for **India Runs on Voice**, a hackathon by Scaler × Wispr Flow (Healthcare access track).
 
+| | |
+|---|---|
+| **Live demo** | https://kahiye-nvhq.onrender.com (free hosting: the first visit may take ~30–60 s to wake up) |
+| **Demo video** | _YouTube link coming soon_ |
+| **Pitch deck** | [round2/Kahiye-pitch-deck.pdf](round2/Kahiye-pitch-deck.pdf) |
+
+Try **Load sample consultation** on the live demo: a scripted Bhojpuri · Hindi · English call that needs no microphone.
+
 ## What it does
 - Knows who said what, in which language, across patient, health worker, doctor and family.
 - Shows everyone the conversation in their own language, with the original always kept.
