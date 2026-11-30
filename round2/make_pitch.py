@@ -241,6 +241,7 @@ frame(c, 7, "What we built", "A working prototype, honest about what is and isn'
 rows = [
     ["Area", "Status"],
     ["Multi-party live room (LiveKit), one transcript stream per speaker", "Working; tested end to end with real speech"],
+    ["Join from any smartphone or laptop browser via an invite link, no app to install", "Working (live link deployed)"],
     ["Live captions + translation: Hindi, English, Kannada, Gujarati, Marathi", "Working (Sarvam)"],
     ["Intake checklist with cited evidence; missed-question reminder; re-asks", "Working (Gemini, batched); reminder also works with no LLM"],
     ["Kahiye's voice in the listener's language, with barge-in", "Working (Sarvam Bulbul)"],
