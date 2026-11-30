@@ -79,32 +79,25 @@ sequenceDiagram
 
 ```mermaid
 flowchart LR
-    subgraph People["👥 Everyone on the call (any browser, no app)"]
-        P["👩 Patient"]
-        H["👩‍⚕️ Health worker"]
-        D["🩺 Doctor"]
-        F["👨 Family"]
-    end
+    U["👥 Patient · Health worker<br/>Doctor · Family<br/>any browser, no app"]
+    R["📡 LiveKit room<br/>one audio track per person"]
+    K["🎙️ Kahiye agent"]
+    STT["🎧 Speech-to-text<br/>Sarvam saaras:v4<br/>Bhashini for Bhojpuri"]
+    TL["🧵 Shared timeline<br/>speaker · role · language<br/>original + translations"]
+    TR["🌐 Translate per listener<br/>Mayura · sarvam-translate"]
+    B["🧠 Brain: Gemini, batched<br/>checklist · gaps · re-asks"]
+    POL{"⏸️ Quiet for 1.5 s?<br/>Cooldown passed?"}
+    V["🔊 Sarvam voice<br/>in the listener's language"]
 
-    subgraph Room["📡 LiveKit room · one audio track per person"]
-        direction TB
-        K["🎙️ Kahiye agent"]
-    end
-
-    People <-->|voice| Room
-
-    K --> STT["🎧 Speech-to-text<br/>Sarvam saaras:v4<br/>Bhashini (Bhojpuri)"]
-    STT --> TL["🧵 Shared timeline<br/>speaker · role · language<br/>original + translations"]
-    TL --> TR["🌐 Translate per listener<br/>Mayura · sarvam-translate<br/>Bhashini"]
-    TL --> B["🧠 Brain (Gemini, batched)<br/>checklist · gaps · re-asks"]
-    B --> POL{"⏸️ Policy<br/>quiet ≥1.5 s?<br/>cooldown 30 s?"}
-    POL -->|yes| TTS["🔊 Sarvam Bulbul voice<br/>in the listener's language"]
-    TR -->|captions| People
-    TTS --> Room
+    U <-->|voice| R
+    R --> K --> STT --> TL
+    TL --> TR -->|captions| U
+    TL --> B --> POL
+    POL -->|yes| V --> R
 
     classDef warm fill:#FBEBDD,stroke:#D9772E,color:#1B2430
     classDef green fill:#E4F0EB,stroke:#1F5E4B,color:#1B2430
-    class K,POL,TTS warm
+    class K,POL,V warm
     class STT,TL,TR,B green
 ```
 
