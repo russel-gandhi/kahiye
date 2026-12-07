@@ -9,7 +9,7 @@
 
 [![Live demo](https://img.shields.io/badge/▶_Live_demo-kahiye--nvhq.onrender.com-1F5E4B?style=for-the-badge)](https://kahiye-nvhq.onrender.com)
 [![Demo video](https://img.shields.io/badge/▶_Demo_video-2:48-D9772E?style=for-the-badge&logo=youtube&logoColor=white)](https://youtu.be/VBKZqBHN9I4)
-[![Pitch deck](https://img.shields.io/badge/📄_Pitch_deck-PDF-1B2430?style=for-the-badge)](round2/Kahiye-pitch-deck.pdf)
+[![Pitch deck](https://img.shields.io/badge/📄_Pitch_deck-PDF-1B2430?style=for-the-badge)](hackathons/india-runs-on-voice-2026/round2/Kahiye-pitch-deck.pdf)
 
 ![Python](https://img.shields.io/badge/Python-3.12-3776AB?logo=python&logoColor=white)
 ![FastAPI](https://img.shields.io/badge/FastAPI-009688?logo=fastapi&logoColor=white)
@@ -20,7 +20,7 @@
 ![Tests](https://img.shields.io/badge/tests-85_passing-2ea44f)
 ![Docker](https://img.shields.io/badge/docker_compose_up-no_keys_needed-2496ED?logo=docker&logoColor=white)
 
-*Built for **India Runs on Voice** — Scaler × Wispr Flow · Healthcare access track*
+*Healthcare access · built in the open across hackathons ([entries](hackathons/README.md))*
 
 </div>
 
@@ -146,7 +146,7 @@ Every feature that needs a key shows **"key not set"** instead of crashing — t
 
 ## 🚀 Run it yourself
 
-> The [live demo](https://kahiye-nvhq.onrender.com) is the quickest way to try Kahiye. This section is for running the code locally — the hackathon checks that the repo starts with one command.
+> The [live demo](https://kahiye-nvhq.onrender.com) is the quickest way to try Kahiye. This section is for running the code locally: the whole stack starts with one command.
 
 ```bash
 docker compose up --build
@@ -207,6 +207,15 @@ Deployment (Render + LiveKit Cloud): see [DEPLOY.md](DEPLOY.md).
 - ✅ **Confirm key answers back** with the patient before they enter the checklist
 - 🏥 **Pilot** in 3 Ayushman Arogya Mandirs in Bihar, measured over 300 consultations
 
+## 🏁 Hackathon entries
+
+Kahiye is one product; each event's brief, research and submission live in [`hackathons/`](hackathons/README.md).
+
+| Event | Status |
+|---|---|
+| [India Runs on Voice](hackathons/india-runs-on-voice-2026/) (Scaler × Wispr Flow, 2026) | Submitted (Round 2) |
+| [Twilio Voice AI Hackathon](hackathons/twilio-voice-ai-2027/) (2027) | In progress: Kahiye on the phone, via ConversationRelay |
+
 ## 👥 Team
 
 <table>
@@ -217,8 +226,6 @@ Deployment (Render + LiveKit Cloud): see [DEPLOY.md](DEPLOY.md).
 </table>
 
 <div align="center">
-
-*Built by voice with Wispr Flow* 🎙️
 
 **Kahiye · कहिए — Har awaaz, doctor tak.**
 
