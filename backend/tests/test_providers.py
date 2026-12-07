@@ -136,5 +136,5 @@ def test_settings_start_with_no_keys(monkeypatch, tmp_path):
     for var in ("SARVAM_API_KEY", "GEMINI_API_KEY", "GROQ_API_KEY", "BHASHINI_USER_ID"):
         monkeypatch.delenv(var, raising=False)
     s = Settings()
-    assert s.status() == {"sarvam": False, "llm": False, "bhashini": False}
+    assert s.status() == {"sarvam": False, "llm": False, "bhashini": False, "twilio": False}
     assert s.livekit_api_key == "devkey"

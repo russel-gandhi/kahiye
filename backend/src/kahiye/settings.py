@@ -15,6 +15,9 @@ SECRET_FIELDS = (
     "bhashini_user_id",
     "bhashini_api_key",
     "bhashini_pipeline_id",
+    "twilio_account_sid",
+    "twilio_auth_token",
+    "phone_admin_token",
 )
 
 
@@ -54,6 +57,17 @@ class Settings(BaseSettings):
     bhashini_api_key: str = ""
     bhashini_pipeline_id: str = ""  # from the Bhashini dashboard
 
+    # Phone calls (Twilio ConversationRelay). All optional: without them the phone features say so.
+    twilio_account_sid: str = ""
+    twilio_auth_token: str = ""
+    twilio_phone_number: str = ""  # E.164, e.g. +15551234567: the number Kahiye calls from and judges dial
+    public_base_url: str = ""  # https://your-host (Twilio must reach it); e.g. an ngrok URL locally
+    phone_admin_token: str = ""  # required to start a real multi-party call (stops strangers using our credit)
+    twilio_validate_signatures: bool = True  # never turn off in production
+    phone_demo_max_seconds: int = 300  # judge demo calls end themselves after this
+    phone_demo_calls_per_number_per_day: int = 3
+    phone_demo_calls_per_day: int = 40
+
     cors_origins: str = "*"
 
     @property
@@ -64,6 +78,12 @@ class Settings(BaseSettings):
     def llm_ready(self) -> bool:
         key = self.groq_api_key if self.llm_provider == "groq" else self.gemini_api_key
         return bool(key)
+
+    @property
+    def twilio_ready(self) -> bool:
+        return bool(
+            self.twilio_account_sid and self.twilio_auth_token and self.twilio_phone_number and self.public_base_url
+        )
 
     @property
     def bhashini_ready(self) -> bool:
@@ -79,6 +99,7 @@ class Settings(BaseSettings):
             "sarvam": self.sarvam_ready,
             "llm": self.llm_ready,
             "bhashini": self.bhashini_ready,
+            "twilio": self.twilio_ready,
         }
 
 

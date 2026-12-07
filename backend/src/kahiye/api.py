@@ -21,6 +21,7 @@ from livekit import api as lk
 from pydantic import BaseModel, Field
 
 from .languages import UnsupportedLanguage, registry
+from .phone.routes import router as phone_router
 from .providers import KeyNotSet, ProviderError
 from .providers.bhashini import Bhashini
 from .providers.sarvam_text import SarvamText
@@ -36,6 +37,7 @@ app.add_middleware(
     allow_methods=["*"],
     allow_headers=["*"],
 )
+app.include_router(phone_router)  # before the website catch-all below
 
 
 @app.get("/api/health")

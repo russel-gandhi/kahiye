@@ -24,5 +24,5 @@ def test_template_lists_every_setting():
 
 def test_template_values_count_as_not_set():
     s = Settings(_env_file=str(TEMPLATE))
-    assert s.status() == {"sarvam": False, "llm": False, "bhashini": False}
+    assert s.status() == {"sarvam": False, "llm": False, "bhashini": False, "twilio": False}
     assert s.llm_max_calls_per_call == 40
