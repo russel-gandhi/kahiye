@@ -5,6 +5,8 @@
 # codes: the code each provider expects (they differ: Sarvam "hi-IN", Bhashini "hi").
 # mayura: true if Sarvam's colloquial Mayura model covers it (English <-> Indian only).
 # tts_fallback: language whose voice to use if this language has no TTS.
+# twilio: the ConversationRelay language for phone calls. A language without one uses its
+#   tts_fallback on the phone (Bhojpuri -> Hindi: ConversationRelay has no Bhojpuri).
 
 languages:
   - code: hi
@@ -15,7 +17,7 @@ languages:
     translate: sarvam
     tts: sarvam
     mayura: true
-    codes: {sarvam: hi-IN, bhashini: hi}
+    codes: {sarvam: hi-IN, bhashini: hi, twilio: hi-IN}
 
   - code: en
     name: English
@@ -25,7 +27,7 @@ languages:
     translate: sarvam
     tts: sarvam
     mayura: true
-    codes: {sarvam: en-IN, bhashini: en}
+    codes: {sarvam: en-IN, bhashini: en, twilio: en-IN}
 
   - code: kn
     name: Kannada
@@ -35,7 +37,7 @@ languages:
     translate: sarvam
     tts: sarvam
     mayura: true
-    codes: {sarvam: kn-IN, bhashini: kn}
+    codes: {sarvam: kn-IN, bhashini: kn, twilio: kn-IN}
 
   - code: gu
     name: Gujarati
@@ -55,7 +57,7 @@ languages:
     translate: sarvam
     tts: sarvam
     mayura: true
-    codes: {sarvam: mr-IN, bhashini: mr}
+    codes: {sarvam: mr-IN, bhashini: mr, twilio: mr-IN}
 
   - code: bho
     name: Bhojpuri

@@ -86,6 +86,21 @@ class Registry:
                 return lang
         return None
 
+    def phone_language(self, code: str) -> Language | None:
+        """The language a phone caller actually gets: the language itself if ConversationRelay
+        supports it, else its tts_fallback (Bhojpuri -> Hindi). None if neither works on the phone."""
+        lang = self._by_code.get(code)
+        if lang is None:
+            return None
+        if "twilio" in lang.codes:
+            return lang
+        fallback = self._by_code.get(lang.tts_fallback or "")
+        return fallback if fallback and "twilio" in fallback.codes else None
+
+    def phone_languages(self) -> list[Language]:
+        """Languages a phone participant can pick (fallbacks included, e.g. Bhojpuri -> Hindi)."""
+        return [lang for lang in self._by_code.values() if self.phone_language(lang.code)]
+
     def __contains__(self, code: str) -> bool:
         return code in self._by_code
 
