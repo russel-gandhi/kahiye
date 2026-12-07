@@ -50,7 +50,7 @@ export interface Summary {
   error?: string;
 }
 
-export type KeyStatus = Record<"sarvam" | "llm" | "bhashini", boolean>;
+export type KeyStatus = Record<"sarvam" | "llm" | "bhashini" | "twilio", boolean>;
 
 export const ROLE_LABEL: Record<Role, string> = {
   doctor: "Doctor",
@@ -59,3 +59,20 @@ export const ROLE_LABEL: Record<Role, string> = {
   family: "Family",
   kahiye: "Kahiye",
 };
+
+export interface PhoneLanguage extends Language {
+  phone_as: string; // the language actually used on the phone (Bhojpuri -> Hindi)
+}
+
+export interface PhoneStatus {
+  configured: boolean;
+  number: string;
+  languages: PhoneLanguage[];
+}
+
+export interface PhonePerson {
+  name: string;
+  role: Exclude<Role, "kahiye">;
+  lang: string;
+  phone: string;
+}

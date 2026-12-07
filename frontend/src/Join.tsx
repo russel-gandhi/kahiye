@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { api } from "./api";
+import { PhonePanel } from "./Phone";
 import type { KeyStatus, Language, Role } from "./types";
 
 export interface Session {
@@ -19,11 +20,12 @@ const ROLES: { value: Role; label: string }[] = [
   { value: "family", label: "Family member" },
 ];
 
-export function Join({ languages, keys, onJoin, onSample }: {
+export function Join({ languages, keys, onJoin, onSample, onPhone }: {
   languages: Language[];
   keys: KeyStatus | null;
   onJoin: (s: Session) => void;
   onSample: () => void;
+  onPhone: (callId: string) => void;
 }) {
   const [name, setName] = useState("");
   const [role, setRole] = useState<Role>("doctor");
@@ -110,6 +112,8 @@ export function Join({ languages, keys, onJoin, onSample }: {
         )}
         <div className="form-bottom"><span aria-hidden="true">◎</span> A shared space for patients, doctors and family.</div>
       </form>
+
+      <PhonePanel onWatch={onPhone} />
 
       <section className="benefit-strip" aria-label="How Kahiye helps">
         <div><span className="benefit-number">01</span><div><h2>Speak naturally</h2><p>Your language. Your own words.</p></div></div>
