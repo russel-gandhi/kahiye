@@ -137,3 +137,22 @@ async def test_summary_removes_unknown_evidence_and_malformed_points():
 def test_reask_without_a_question_reference_is_discarded():
     out = parse_decision(json.dumps({"misunderstood": [{"listener_speaker_id": "p", "reask_en": "Hello"}]}), SPEAKERS)
     assert out.misunderstood == []
+
+
+async def test_fallback_llm_uses_the_other_provider_when_the_first_returns_nothing():
+    from kahiye.llm import FallbackLLM, GeminiLLM, make_llm
+
+    class Stub:
+        def __init__(self, name, reply):
+            self.name, self.reply, self.calls = name, reply, 0
+
+        async def complete_json(self, system, user, schema, max_tokens):
+            self.calls += 1
+            return self.reply
+
+    down, up = Stub("gemini", ""), Stub("groq", '{"ok": true}')
+    assert await FallbackLLM(down, up).complete_json("s", "u", {}, 10) == '{"ok": true}'
+    healthy, spare = Stub("gemini", '{"a": 1}'), Stub("groq", "x")
+    assert await FallbackLLM(healthy, spare).complete_json("s", "u", {}, 10) == '{"a": 1}' and spare.calls == 0
+    assert isinstance(make_llm("gemini", "k", "m", "groq-key", "g"), FallbackLLM)
+    assert isinstance(make_llm("gemini", "k", "m", "", "g"), GeminiLLM)

@@ -65,6 +65,7 @@ class PhoneConsult:
         self.sinks: set[Send] = set()
         self.metrics: list[dict] = []
         self.thinking = asyncio.Lock()
+        self.npc_lock = asyncio.Lock()
         self.summary: dict | None = None
         self.ended = False
         self._tasks: set[asyncio.Task] = set()
@@ -206,12 +207,21 @@ class PhoneConsult:
                 log.exception("phone tick failed")
             await asyncio.sleep(TICK_SECONDS)
 
+    def _last_doctor_turn(self) -> str | None:
+        return next((t.id for t in reversed(self.consult.conversation.turns) if t.role == "doctor"), None)
+
     async def _npc_reply(self) -> None:
+        """The simulated patient answers the doctor's latest line: one reply at a time, and never to
+        a line the doctor has already moved past (that answer would arrive out of order)."""
+        trigger = self._last_doctor_turn()
         await asyncio.sleep(0.4)  # a beat after the doctor's line has been passed on
-        text = await self.npc.respond(self.consult.conversation)
-        if text and not self.ended:
-            self.last_speech_end = self.clock()
-            await self.heard(NPC_PID, text, self.clock())
+        async with self.npc_lock:
+            if trigger != self._last_doctor_turn():
+                return  # the doctor spoke again; the newer reply task answers that instead
+            text = await self.npc.respond(self.consult.conversation)
+            if text and not self.ended and trigger == self._last_doctor_turn():
+                self.last_speech_end = self.clock()
+                await self.heard(NPC_PID, text, self.clock())
 
     def _spawn(self, coro) -> None:
         task = asyncio.create_task(coro)

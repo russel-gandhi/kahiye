@@ -129,6 +129,7 @@ class Consultation:
             return []
         events: list[dict] = []
         decision = Decision()
+        checklist_current = False  # did the brain actually read this batch?
         # Live turns stop one short of the cap: the last call is kept for the end-of-call summary,
         # the most valuable output of the consultation.
         if self.brain.ready and self.brain.calls < self.max_llm_calls - 1:
@@ -136,6 +137,7 @@ class Consultation:
                 decision = await self.brain.think(
                     self.conversation, self.intake, {pid: p.to_public() for pid, p in self.participants.items()}
                 )
+                checklist_current = True
             except (KeyNotSet, ProviderError) as e:
                 events.append({"type": "notice", "text": str(e)})
         elif self.brain.ready:
@@ -159,9 +161,15 @@ class Consultation:
         closing_turn = next((t for t in reversed(batch) if closes(t)), None)
         missing = self.intake.not_yet_asked()
         if closing_turn and missing:
-            labels = " and ".join(FIELDS[k].lower() for k in missing[:2])
-            message = f"Doctor, we haven't asked about the {labels} yet."
-            self.policy.propose(Intervention("missing", closing_turn.speaker_id, message, now, about=missing[0]))
+            if checklist_current:
+                labels = " and ".join(FIELDS[k].lower() for k in missing[:2])
+                message = f"Doctor, we haven't asked about the {labels} yet."
+                self.policy.propose(Intervention("missing", closing_turn.speaker_id, message, now, about=missing[0]))
+            elif {"current_medicines", "allergies"} & set(missing):
+                # The checklist may be stale (AI down or no key), so don't claim what wasn't asked:
+                # ask about the two items most often skipped, which the doctor can confirm in a word.
+                message = "Doctor, before you finish: have the patient's current medicines and allergies been asked?"
+                self.policy.propose(Intervention("missing", closing_turn.speaker_id, message, now, about="meds_check"))
         return events
 
     def intake_event(self) -> dict:

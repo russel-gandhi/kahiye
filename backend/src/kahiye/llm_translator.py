@@ -19,8 +19,11 @@ log = logging.getLogger("kahiye.llm_translator")
 SYSTEM = """You translate one spoken line from a medical teleconsultation in India, for people \
 listening on the phone. Translate meaning faithfully and naturally, the way a careful interpreter \
 would say it out loud: short, plain, spoken register. Keep names, numbers, durations, medicine \
-names and doses exactly. Never add, explain, soften or answer anything. Write Hindi and Marathi in \
-Devanagari and Kannada in Kannada script. If the input is empty or noise, return it unchanged."""
+names and doses exactly. Translate forms of address by who is being addressed, never word for word: \
+"डॉक्टर साहब", "बाबूजी" or "साहब" said to the doctor is "Doctor" in English (not "Father" or "Sir"), \
+and "Doctor" said to a patient in Hindi is "डॉक्टर साहब". Never add, explain, soften or answer \
+anything. Write Hindi and Marathi in Devanagari and Kannada in Kannada script. If the input is \
+empty or noise, return it unchanged."""
 
 
 def _schema(targets: list[str]) -> dict:

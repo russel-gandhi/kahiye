@@ -214,3 +214,33 @@ async def test_empty_or_failed_summary_is_reported():
 
     assert "No summary" in (await make(EmptyBrain()).summary())["error"]
     assert "AI unavailable" in (await make(BrokenBrain()).summary())["error"]
+
+
+class FailingBrain(FakeBrain):
+    async def think(self, conversation, intake, participants):
+        from kahiye.providers import ProviderError
+
+        self.calls += 1
+        raise ProviderError("AI unavailable")
+
+
+async def test_when_the_brain_failed_kahiye_asks_instead_of_claiming_what_was_not_asked():
+    # Repro: Gemini 503'd, the checklist stayed empty, and Kahiye told the doctor "we haven't asked
+    # about the main complaint and duration", right after the patient had described both.
+    c = make(FailingBrain())
+    await c.hear("p", "तीन दिन से छाती में दरद बा")
+    await c.hear("d", "Okay, take care")
+    await c.think(now=10)
+    item = c.next_intervention(now=12, speaking=False, last_speech_end=10)
+    assert item is not None and item.kind == "missing"
+    assert "main complaint" not in item.message_en.lower()
+    expected = "Doctor, before you finish: have the patient's current medicines and allergies been asked?"
+    assert item.message_en == expected
+
+
+async def test_without_any_llm_the_closing_check_still_asks_about_medicines_and_allergies():
+    c = make(FakeBrain(ready=False))
+    await c.hear("d", "Okay, take care")
+    await c.think(now=10)
+    item = c.next_intervention(now=12, speaking=False, last_speech_end=10)
+    assert item.message_en.startswith("Doctor, before you finish: have the patient's current medicines")

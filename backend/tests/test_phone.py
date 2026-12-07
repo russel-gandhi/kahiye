@@ -211,3 +211,34 @@ async def test_llm_translator_translates_into_every_target_in_one_call():
 async def test_llm_translator_survives_bad_output():
     t = LLMTranslator(registry(), FakeLLM("not json"))
     assert await t.to_many("Hello", "en", {"hi"}) == {}
+
+
+class SlowNPC:
+    """Answers with the doctor's latest question, slowly, like a real LLM call."""
+
+    def __init__(self):
+        import asyncio
+
+        self.gate = asyncio.Event()
+
+    async def respond(self, conversation):
+        asked = [t for t in conversation.turns if t.role == "doctor"][-1].original
+        await self.gate.wait()
+        return f"answer to: {asked}"
+
+
+async def test_simulated_patient_never_answers_a_question_the_doctor_has_moved_past():
+    # Repro: in the live sim Sunita answered an old question after the doctor had said goodbye.
+    import asyncio
+
+    npc = SlowNPC()
+    pc = make(npc=npc)
+    legs = await joined(pc, DOCTOR)
+    await pc.heard("d", "What brings you here?", 1000.0)  # starts her first answer...
+    await asyncio.sleep(0.5)
+    await pc.heard("d", "Okay, take care.", 1001.0)  # ...but the doctor moves on before it's ready
+    await asyncio.sleep(0.5)
+    npc.gate.set()
+    await asyncio.gather(*list(pc._tasks))
+    spoken = [s for s in legs["d"].spoken if "answer to" in s]
+    assert spoken == ["Sunita Devi: [en] answer to: Okay, take care."]
